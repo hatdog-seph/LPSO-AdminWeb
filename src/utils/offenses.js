@@ -18,7 +18,8 @@ function violationsOf(c) {
   const out = [];
   const seen = new Set();
   list.forEach((v) => {
-    const key = v.code || v.desc;
+    // one ordinance id = one violation (many violations share the same code)
+    const key = v.id || v.desc || v.code;
     if (key && !seen.has(key)) { seen.add(key); out.push({ key, label: v.desc || v.code }); }
   });
   if (!out.length && c.violation && c.violation !== "—") out.push({ key: c.violation, label: c.violation });

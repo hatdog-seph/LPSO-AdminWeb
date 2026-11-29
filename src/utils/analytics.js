@@ -30,7 +30,7 @@ export function computeAnalytics(citations) {
       ? c.violations
       : (c.ordinance ? [c.ordinance] : []);
     violations.forEach(v => {
-      const key = v.code || v.desc || "unknown";
+      const key = v.id || v.desc || v.code || "unknown";
       const entry = violationMap.get(key) || { code: v.code || "—", desc: v.desc || "Unknown violation", count: 0, fine: 0 };
       entry.count += 1;
       entry.fine += Number(v.fine) || 0;

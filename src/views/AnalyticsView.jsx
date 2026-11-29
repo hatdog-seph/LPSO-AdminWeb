@@ -41,7 +41,7 @@ export default function AnalyticsView() {
   const filtered = useMemo(() => {
     let rows = filterCitationsByRange(citations, from, to);
     if (violationFilter !== "All") {
-      rows = rows.filter(c => (c.violations || []).some(v => v.code === violationFilter) || c.ordinance?.code === violationFilter);
+      rows = rows.filter(c => (c.violations || []).some(v => v.id === violationFilter) || c.ordinanceId === violationFilter);
     }
     if (statusFilter !== "All") {
       rows = rows.filter(c => c.status === statusFilter);
@@ -104,7 +104,7 @@ export default function AnalyticsView() {
           Violation
           <select value={violationFilter} onChange={e => setViolationFilter(e.target.value)} style={{ ...input, width: 220 }}>
             <option value="All">All violations</option>
-            {ordinances.map(o => <option key={o.id} value={o.code}>{o.code} — {o.desc}</option>)}
+            {ordinances.map(o => <option key={o.id} value={o.id}>{o.code} — {o.desc}</option>)}
           </select>
         </label>
         <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11, color: C.inkSoft, fontWeight: 600 }}>

@@ -137,7 +137,7 @@ const CITATION_SELECT = `
   ordinance:ordinance_id ( ordinance_id, ordinance_code, violation_description, fine_amount ),
   citation_location:location_id ( latitude, longitude, barangay ),
   enforcer:enforcer_id ( full_name, badge_number ),
-  citation_violation ( ordinance_code, violation_description, fine_amount )
+  citation_violation ( ordinance_id, ordinance_code, violation_description, fine_amount )
 `;
 
 function fromCitationRow(row, barangays) {
@@ -170,7 +170,7 @@ function fromCitationRow(row, barangays) {
     ordinanceId: row.ordinance_id,
     ordinance,
     violation: primaryViolation?.violation_description || ordinance?.desc || "—",
-    violations: violations.map(v => ({ code: v.ordinance_code, desc: v.violation_description, fine: Number(v.fine_amount) || 0 })),
+    violations: violations.map(v => ({ id: v.ordinance_id, code: v.ordinance_code, desc: v.violation_description, fine: Number(v.fine_amount) || 0 })),
     amount: Number(row.fine_amount) || 0,
     fine: Number(row.fine_amount) || 0,
     officer: row.enforcer?.full_name ? `Officer ${row.enforcer.full_name}` : "Unassigned",
@@ -552,9 +552,6 @@ export function TrafficDataProvider({ children }) {
 
     if (!code || !desc) return { ok: false, error: "Code and description are required." };
     if (!Number.isFinite(fine) || fine < 0) return { ok: false, error: "Fine amount must be a positive number." };
-    if (ordinances.some(o => o.code.toLowerCase() === code.toLowerCase())) {
-      return { ok: false, error: "An ordinance with this code already exists." };
-    }
 
     const ordinanceId = `ORD-${Date.now().toString(36).toUpperCase()}`;
     const { data: row, error } = await supabase
@@ -585,9 +582,6 @@ export function TrafficDataProvider({ children }) {
 
     if (!code || !desc) return { ok: false, error: "Code and description are required." };
     if (!Number.isFinite(fine) || fine < 0) return { ok: false, error: "Fine amount must be a positive number." };
-    if (ordinances.some(o => o.id !== id && o.code.toLowerCase() === code.toLowerCase())) {
-      return { ok: false, error: "An ordinance with this code already exists." };
-    }
 
     const { data: row, error } = await supabase
       .from("ordinance")
