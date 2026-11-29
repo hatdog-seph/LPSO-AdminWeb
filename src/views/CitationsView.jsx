@@ -131,10 +131,10 @@ export default function CitationsView({ onOpen }) {
                   <td style={cellStyle}>{c.date}</td>
                   <td style={cellStyle}><StatusPill status={c.status} /></td>
                   <td style={{ ...cellStyle, whiteSpace: "nowrap" }}>
-                    <button className="et-btn" title="View full details" onClick={() => onOpen?.(c)}
-                      style={{ padding: 6, borderRadius: 6, background: C.surfaceSunk, color: C.ink, border: `1px solid ${C.line}`, marginRight: 5 }}><Eye size={14} /></button>
                     <button className="et-btn" title={smsTitle(c)} disabled={!canSms(c)} onClick={() => setSmsTarget(c)}
                       style={{ padding: 6, borderRadius: 6, background: C.successSoft, color: C.successDark, marginRight: 5, opacity: canSms(c) ? 1 : 0.35, cursor: canSms(c) ? "pointer" : "not-allowed" }}><MessageSquare size={14} /></button>
+                    <button className="et-btn" title="View full details" onClick={() => onOpen?.(c)}
+                      style={{ padding: 6, borderRadius: 6, background: C.surfaceSunk, color: C.ink, border: `1px solid ${C.line}`, marginRight: 5 }}><Eye size={14} /></button>
                     <button className="et-btn" title="Edit citation" onClick={() => openEdit(c)}
                       style={{ padding: 6, borderRadius: 6, background: C.infoSoft, color: C.infoDark, marginRight: 5 }}><Pencil size={14} /></button>
                     <button className="et-btn" title="Delete citation" onClick={() => remove(c)}
