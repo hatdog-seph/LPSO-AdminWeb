@@ -8,10 +8,7 @@ import { supabase } from "../lib/supabaseClient.js";
 const BUCKET = "report-evidence";
 const LINK_SECONDS = 600; // temporary links expire after 10 minutes
 
-// Thumbnails + full-size viewer for the evidence photos attached to an
-// enforcer report. The photos live in a private bucket, so each one is
-// loaded through a short-lived signed link that only a signed-in admin
-// can create.
+
 export default function EvidencePhotos({ paths, ticket, uploadedAt }) {
   const [urls, setUrls] = useState([]);
   const [error, setError] = useState("");

@@ -81,7 +81,7 @@ export default function CitationsView() {
   };
 
   const remove = (citation) => {
-    if (window.confirm(`Delete citation ${citation.id}? This cannot be undone.`)) {
+    if (window.confirm(`Permanently delete citation ${citation.ticket || citation.id}?\n\nThis also deletes its violations, payments, enforcer reports, SMS logs, location and photos.\n\nThis cannot be undone.`)) {
       deleteCitation(citation.id);
       if (editing?.id === citation.id) {
         setShowForm(false);

@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
-import { X } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { X, Trash2 } from "lucide-react";
 import { C } from "../theme.js";
 import { peso } from "../data/geoData.js";
 import StatusPill from "./StatusPill.jsx";
@@ -19,13 +19,35 @@ function Stat({ label, value }) {
 }
 
 export default function MotoristProfileDrawer({ citation, onClose }) {
-  const { citations = [] } = useTrafficData();
+  const { citations = [], payments = [], deleteMotorist } = useTrafficData();
+  const [deleting, setDeleting] = useState(false);
   const offenses = useMemo(() => computeOffenses(citations), [citations]);
   const history = useMemo(() => (citation ? historyFor(citation, citations) : []), [citation, citations]);
   if (!citation) return null;
 
   const maxLevel = history.reduce((m, c) => Math.max(m, offenses.get(c.id)?.level || 1), 1);
   const unpaid = history.filter((c) => !PAID.has(c.status)).reduce((s, c) => s + Number(c.amount ?? c.fine ?? 0), 0);
+
+  const motoristId = citation.motoristId;
+  const owned = motoristId ? citations.filter((c) => c.motoristId === motoristId) : [];
+  const ownedIds = new Set(owned.map((c) => c.id));
+  const paymentCount = payments.filter((p) => ownedIds.has(p.citationId)).length;
+
+  const handleDelete = async () => {
+    const name = citation.motorist || "this motorist";
+    const ok = window.confirm(
+      `Permanently delete ${name}?\n\nThis will also delete:\n` +
+      `- ${owned.length} citation(s) and their violations\n` +
+      `- ${paymentCount} payment record(s)\n` +
+      `- their vehicles, enforcer reports, SMS logs and photos\n\n` +
+      `This cannot be undone.`
+    );
+    if (!ok) return;
+    setDeleting(true);
+    const res = await deleteMotorist(motoristId);
+    setDeleting(false);
+    if (res?.ok) onClose?.();
+  };
 
   return (
     <div className="et-drawer" style={{
@@ -88,6 +110,18 @@ export default function MotoristProfileDrawer({ citation, onClose }) {
           </div>
           <p style={{ fontSize: 11.5, color: C.inkFaint, lineHeight: 1.5, marginTop: 14 }}>
             Offense numbers count earlier citations of the same violation for this motorist or plate number. Voided citations are not counted.
+          </p>
+        </div>
+
+        <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 16 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: C.inkFaint, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>Danger zone</div>
+          <button className="et-btn" onClick={handleDelete} disabled={!motoristId || deleting}
+            title={motoristId ? "Delete this motorist and every linked record" : "No linked motorist account"}
+            style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: `1px solid ${C.danger}`, background: "transparent", color: C.danger, fontWeight: 700, fontSize: 13, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, opacity: (!motoristId || deleting) ? 0.5 : 1 }}>
+            <Trash2 size={14} /> {deleting ? "Deleting..." : "Delete motorist and all records"}
+          </button>
+          <p style={{ fontSize: 11.5, color: C.inkFaint, lineHeight: 1.5, marginTop: 8 }}>
+            Removes {owned.length} citation(s), payments, vehicles, reports, SMS logs and photos linked to this motorist.
           </p>
         </div>
       </div>

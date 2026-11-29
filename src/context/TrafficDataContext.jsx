@@ -385,19 +385,54 @@ export function TrafficDataProvider({ children }) {
     return { ok: true };
   };
 
+  // Removes the storage files a cascade delete returned (best effort).
+  const removeStoredFiles = async (res) => {
+    const photos = (res?.photos || []).filter(Boolean);
+    const evidence = (res?.evidence || []).filter(Boolean);
+    if (photos.length) await supabase.storage.from("citation-photos").remove(photos);
+    if (evidence.length) await supabase.storage.from("report-evidence").remove(evidence);
+  };
+
+  const dropLocalCitations = (ids) => {
+    const gone = new Set(ids);
+    setCitations(prev => prev.filter(c => !gone.has(c.id)));
+    setPayments(prev => prev.filter(p => !gone.has(p.citationId)));
+    setReports(prev => prev.filter(r => !gone.has(r.citationId)));
+  };
+
+  // Permanently deletes a citation and everything linked to it:
+  // violations, payments, enforcer reports, SMS logs, its location,
+  // its vehicle (if no other citation uses it) and its photos.
   const deleteCitation = async (id) => {
     const citation = citations.find(c => c.id === id);
-    const { error } = await supabase.from("citation").delete().eq("citation_id", id);
+    const { data, error } = await supabase.rpc("delete_citation_cascade", { p_citation_id: id });
     if (error) {
-      const message = error.code === "23503"
-        ? "Can't delete this citation - it still has linked violation/payment records. Remove those first."
-        : error.message;
-      window.alert(message);
-      return { ok: false, error: message };
+      window.alert(`Could not delete citation: ${error.message}`);
+      return { ok: false, error: error.message };
     }
-    setCitations(prev => prev.filter(c => c.id !== id));
-    if (citation) addNotification({ title: "Citation Deleted", message: `${citation.id} for ${citation.motorist} was deleted.` });
-    return { ok: true };
+    await removeStoredFiles(data);
+    dropLocalCitations([id]);
+    if (citation) addNotification({ title: "Citation Deleted", message: `${citation.id} for ${citation.motorist} and all linked records were deleted.` });
+    return { ok: true, result: data };
+  };
+
+  // Permanently deletes a motorist with all their citations, vehicles and linked records.
+  const deleteMotorist = async (motoristId) => {
+    if (!motoristId) {
+      window.alert("This record has no linked motorist account to delete.");
+      return { ok: false };
+    }
+    const ids = citations.filter(c => c.motoristId === motoristId).map(c => c.id);
+    const name = citations.find(c => c.motoristId === motoristId)?.motorist || motoristId;
+    const { data, error } = await supabase.rpc("delete_motorist_cascade", { p_motorist_id: motoristId });
+    if (error) {
+      window.alert(`Could not delete motorist: ${error.message}`);
+      return { ok: false, error: error.message };
+    }
+    await removeStoredFiles(data);
+    dropLocalCitations(ids);
+    addNotification({ title: "Motorist Deleted", message: `${name} and ${data?.citations ?? ids.length} citation(s) were deleted.` });
+    return { ok: true, result: data };
   };
 
   const refreshEnforcers = async () => {
@@ -753,7 +788,7 @@ export function TrafficDataProvider({ children }) {
     reports, reportsLoading, reportsError, refreshReports, updateReport,
     payments, paymentsLoading, paymentsError, refreshPayments, refreshPaymentStatus, refreshAllPendingPayments, markPaymentPaidManually,
     barangays, barangaysLoading,
-    addCitation, updateCitation, deleteCitation,
+    addCitation, updateCitation, deleteCitation, deleteMotorist,
     addOrdinance, updateOrdinance, deleteOrdinance, refreshOrdinances,
     addEnforcer, updateEnforcer, deleteEnforcer, refreshEnforcers,
     addNotification
