@@ -92,7 +92,7 @@ export default function CitationsView({ onOpen }) {
 
   return (
     <div className="et-fade-in">
-      <PageHeader title="Citation monitoring" subtitle={`${filtered.length} of ${citations.length} records`} live
+      <PageHeader title="Citations" subtitle={`Showing ${filtered.length} of ${citations.length} citations`} live
         actions={
           <button className="et-btn" disabled={!pendingCount} onClick={() => setShowBulkSms(true)}
             title={pendingCount ? "Send an SMS reminder to every pending citation" : "No pending citations"}
@@ -106,7 +106,7 @@ export default function CitationsView({ onOpen }) {
         <div style={{ position: "relative", flex: "1 1 260px" }}>
           <Search size={14} color={C.inkFaint} style={{ position: "absolute", left: 10, top: 11 }} />
           <input value={q} onChange={e => setQ(e.target.value)}
-            placeholder="Search citation, motorist, plate, or violation"
+            placeholder="Search ticket number, motorist, plate number or violation"
             style={{ ...inputStyle, paddingLeft: 30 }} />
         </div>
         <Select value={status} onChange={setStatus} options={["All", "Settled", "Pending", "Overdue", "Contested"]} />

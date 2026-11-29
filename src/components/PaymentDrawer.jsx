@@ -58,7 +58,7 @@ export default function PaymentDrawer({ payment, onClose }) {
       setError(result.error);
       return;
     }
-    setRefreshMsg(`PayMongo reports this payment as "${result.paymongoStatus}". Local status: ${result.status}.`);
+    setRefreshMsg(`Payment provider status: ${result.paymongoStatus}. eTicket status: ${result.status}.`);
   };
 
   const handleConfirmManualPaid = async () => {
@@ -104,7 +104,7 @@ export default function PaymentDrawer({ payment, onClose }) {
 
         <Section title="Transaction">
           <Row k="Transaction ID" v={payment.id} mono />
-          {payment.paymongoIntentId && <Row k="PayMongo intent ID" v={payment.paymongoIntentId} mono />}
+          {payment.paymongoIntentId && <Row k="Payment provider ID" v={payment.paymongoIntentId} mono />}
           <Row k="Source" v={SOURCE_LABELS[payment.source] || payment.source} />
           <Row k="Payment method" v={payment.method} />
           {payment.referenceNumber && <Row k="Reference number" v={payment.referenceNumber} mono />}
@@ -210,12 +210,11 @@ export default function PaymentDrawer({ payment, onClose }) {
         )}
 
         {payment.source === "manual" && (
-          <Section title="Legacy manual payment">
+          <Section title="Manual payment record">
             <div style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, color: C.inkSoft, background: C.surfaceSunk, borderRadius: 8, padding: "10px 11px" }}>
               <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
               <div>
-                Manual reference payments have been discontinued - QR Ph is now the only payment method and every
-                payment is verified automatically. This record predates that change and has no admin action here.
+                This payment was recorded manually before QR Ph became the only payment method. No action is needed.
               </div>
             </div>
           </Section>

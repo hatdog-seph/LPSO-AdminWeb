@@ -9,7 +9,7 @@ export default function SyncBadge({ synced }) {
       color: synced ? C.successDark : C.dangerDark, fontWeight: 500,
     }}>
       {synced ? <Wifi size={12} /> : <WifiOff size={12} />}
-      {synced ? "Synced" : "Pending sync"}
+      {synced ? "Synced" : "Not yet synced"}
     </span>
   );
 }

@@ -58,7 +58,7 @@ export default function LoginView() {
             across Libmanan in real time.
           </p>
           <div className="admin-auth-points">
-            <span><MapPinned size={17} /> Geospatial hotspot mapping</span>
+            <span><MapPinned size={17} /> Citation hotspot mapping</span>
             <span><BarChart3 size={17} /> Real-time citation monitoring</span>
             <span><ShieldCheck size={17} /> Secure admin access</span>
           </div>
@@ -74,7 +74,7 @@ export default function LoginView() {
             <img src={lpsoLogo} alt="LPSO logo" />
           </div>
           <h2>Welcome back</h2>
-          <p>Use your LPSO admin console credentials to continue.</p>
+          <p>Sign in with your LPSO administrator account.</p>
 
           <form onSubmit={handleSubmit}>
             <label>

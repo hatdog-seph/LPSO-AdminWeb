@@ -445,8 +445,8 @@ export default function DashboardView({
   return (
     <div className="et-fade-in">
       <PageHeader
-        title="Command overview"
-        subtitle="Real-time citation activity across Libmanan"
+        title="Dashboard"
+        subtitle="Overview of traffic citation activity in the Municipality of Libmanan"
         live
       />
 
@@ -465,7 +465,7 @@ export default function DashboardView({
           icon={Ticket}
           label="Citations today"
           value={today.length}
-          sub="Live from citation records"
+          sub="Issued since midnight"
           tone="accent"
         />
 
@@ -485,9 +485,9 @@ export default function DashboardView({
 
         <TicketStat
           icon={TrendingUp}
-          label="Verified revenue"
+          label="Fines collected"
           value={peso(revenueMTD)}
-          sub="Paid citations this month"
+          sub="Verified payments this month"
           tone="success"
         />
 
@@ -495,7 +495,7 @@ export default function DashboardView({
           icon={Users}
           label="Motorists"
           value={uniqueMotorists}
-          sub="Unique name + plate records"
+          sub="Individual motorists cited"
           tone="info"
         />
 
@@ -503,15 +503,15 @@ export default function DashboardView({
           icon={ShieldCheck}
           label="Active ordinances"
           value={ordinances.length}
-          sub="Current violation rules"
+          sub="In the fine schedule"
           tone="info"
         />
 
         <TicketStat
           icon={ShieldCheck}
-          label="Enforcers on duty"
-          value={`${onDuty} / ${enforcers.length}`}
-          sub="Live field roster"
+          label="Registered enforcers"
+          value={enforcers.length}
+          sub="With enforcer app access"
           tone="info"
         />
       </div>

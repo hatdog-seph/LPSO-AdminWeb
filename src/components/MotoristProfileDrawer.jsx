@@ -74,7 +74,7 @@ export default function MotoristProfileDrawer({ citation, onClose }) {
           <Stat label="Total citations" value={history.length} />
           <Stat label="Highest offense level" value={ordinal(maxLevel)} />
           <Stat label="Unpaid amount" value={peso(unpaid)} />
-          <Stat label="Next violation would be" value={`${ordinal(maxLevel + 1)} offense`} />
+          <Stat label="Next offense level" value={`${ordinal(maxLevel + 1)} offense`} />
         </div>
 
         <div>
@@ -114,7 +114,7 @@ export default function MotoristProfileDrawer({ citation, onClose }) {
         </div>
 
         <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 16 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: C.inkFaint, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>Danger zone</div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: C.inkFaint, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>Delete record</div>
           <button className="et-btn" onClick={handleDelete} disabled={!motoristId || deleting}
             title={motoristId ? "Delete this motorist and every linked record" : "No linked motorist account"}
             style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: `1px solid ${C.danger}`, background: "transparent", color: C.danger, fontWeight: 700, fontSize: 13, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, opacity: (!motoristId || deleting) ? 0.5 : 1 }}>

@@ -14,7 +14,7 @@ export default function PageHeader({ title, subtitle, live, actions }) {
         {live && (
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: C.successDark, fontWeight: 600 }}>
             <Radio size={13} className="et-scan-line" />
-            Live monitoring
+            Live updates
           </div>
         )}
       </div>

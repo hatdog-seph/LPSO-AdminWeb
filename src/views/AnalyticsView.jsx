@@ -80,7 +80,7 @@ export default function AnalyticsView() {
         <div style={{ flex: 1, minWidth: 260 }}>
           <PageHeader
             title="Analytics"
-            subtitle="Data-driven citation trends to support LPSO policy formulation and enforcer deployment"
+            subtitle="Citation trends to guide policy formulation and enforcer deployment"
           />
         </div>
         <button

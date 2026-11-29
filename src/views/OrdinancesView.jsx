@@ -47,7 +47,7 @@ export default function OrdinancesView() {
   };
 
   const remove = async o => {
-    if (window.confirm(`Delete ${o.code}? This will be blocked if citations still use this ordinance.`)) {
+    if (window.confirm(`Delete ${o.code}? Ordinances already used in citations cannot be deleted.`)) {
       const result = await deleteOrdinance(o.id);
       if (!result.ok) window.alert(result.error);
     }
@@ -55,13 +55,13 @@ export default function OrdinancesView() {
 
   return (
     <div className="et-fade-in">
-      <PageHeader title="Ordinances & fine schedule" subtitle="CRUD-managed ordinance master data synchronized with citations, motorists, enforcers, dashboard KPIs, and the map" live />
+      <PageHeader title="Ordinances & fine schedule" subtitle="Municipal traffic ordinances and their corresponding fines" live />
 
       <div className="rs-kpi4" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 14, marginBottom: 18 }}>
-        <TicketStat icon={Link2} label="Active ordinances" value={ordinances.length} sub="Current master records" tone="info" />
-        <TicketStat icon={Link2} label="Ordinances cited" value={citedCount} sub="With at least one citation" tone="accent" />
-        <TicketStat icon={Link2} label="Linked citations" value={linkedCitations} sub="Using ordinance records" tone="success" />
-        <TicketStat icon={Link2} label="Scheduled fines" value={peso(totalScheduled)} sub="Sum of ordinance fine values" tone="danger" />
+        <TicketStat icon={Link2} label="Active ordinances" value={ordinances.length} sub="In the fine schedule" tone="info" />
+        <TicketStat icon={Link2} label="Ordinances cited" value={citedCount} sub="Cited at least once" tone="accent" />
+        <TicketStat icon={Link2} label="Citations issued" value={linkedCitations} sub="Under these ordinances" tone="success" />
+        <TicketStat icon={Link2} label="Total of listed fines" value={peso(totalScheduled)} sub="Combined value of all fines" tone="danger" />
       </div>
 
       <div style={{ display: "flex", gap: 10, marginBottom: 16, alignItems: "center", flexWrap: "wrap" }}>
@@ -110,7 +110,7 @@ export default function OrdinancesView() {
       {showForm && editing && <div style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(10,25,55,.35)", display: "flex", justifyContent: "center", alignItems: "center", padding: 20 }} onMouseDown={e => e.target === e.currentTarget && close()}>
         <form onSubmit={save} style={{ width: "min(620px, 100%)", background: C.surface, borderRadius: 14, boxShadow: "0 18px 50px rgba(0,0,0,.2)" }}>
           <div style={{ padding: "16px 18px", borderBottom: `1px solid ${C.line}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div><div style={{ fontSize: 16, fontWeight: 700 }}>{editing.id ? "Edit Ordinance" : "Add Ordinance"}</div><div style={{ fontSize: 11, color: C.inkFaint }}>{editing.id || "New ordinance master record"}</div></div>
+            <div><div style={{ fontSize: 16, fontWeight: 700 }}>{editing.id ? "Edit Ordinance" : "Add Ordinance"}</div><div style={{ fontSize: 11, color: C.inkFaint }}>{editing.id || "New ordinance"}</div></div>
             <button type="button" className="et-btn" onClick={close} style={{ padding: 6, background: "transparent", color: C.inkSoft }}><X size={18} /></button>
           </div>
           <div className="rs-form2" style={{ padding: 18, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>

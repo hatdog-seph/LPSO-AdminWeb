@@ -72,7 +72,7 @@ export default function EnforcerReportsView() {
   return (
     <div className="et-fade-in">
       <PageHeader
-        title="Enforcer reports"
+        title="Enforcer Reports"
         subtitle="Complaints and reports submitted by motorists through the Motorist Portal"
       />
 
@@ -89,7 +89,7 @@ export default function EnforcerReportsView() {
           <div style={{ position: "relative", flex: "1 1 240px" }}>
             <Search size={14} color={C.inkFaint} style={{ position: "absolute", left: 10, top: 11 }} />
             <input value={query} onChange={e => setQuery(e.target.value)}
-              placeholder="Search ticket number or enforcer..."
+              placeholder="Search ticket number or enforcer"
               style={{ ...input, paddingLeft: 31 }} />
           </div>
           <select value={category} onChange={e => setCategory(e.target.value)} style={{ ...input, width: 200 }}>

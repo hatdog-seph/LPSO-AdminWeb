@@ -36,22 +36,22 @@ export default function MotoristsView() {
     <div className="et-fade-in">
       <PageHeader
         title="Motorists"
-        subtitle={`${uniqueMotorists} motorists · ${rows.length} citation records · synchronized with citations and map`}
+        subtitle={`${uniqueMotorists} motorists · ${rows.length} citations on record`}
         live
       />
 
       <div className="rs-kpi4" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 14, marginBottom: 18 }}>
-        <TicketStat icon={Users} label="Unique motorists" value={uniqueMotorists} sub="Name + plate records" tone="info" />
-        <TicketStat icon={Ticket} label="Citations" value={rows.length} sub="Live citation records" tone="accent" />
-        <TicketStat icon={Banknote} label="Total fees" value={peso(totalFees)} sub="All recorded violations" tone="success" />
-        <TicketStat icon={Banknote} label="Outstanding fees" value={peso(unpaidFees)} sub="Pending, overdue, or contested" tone="danger" />
+        <TicketStat icon={Users} label="Motorists" value={uniqueMotorists} sub="Individual motorists cited" tone="info" />
+        <TicketStat icon={Ticket} label="Citations" value={rows.length} sub="Citations on record" tone="accent" />
+        <TicketStat icon={Banknote} label="Total fines" value={peso(totalFees)} sub="All recorded violations" tone="success" />
+        <TicketStat icon={Banknote} label="Outstanding fines" value={peso(unpaidFees)} sub="Pending, overdue or contested" tone="danger" />
       </div>
 
       <div style={{ background: C.surface, border: `1px solid ${C.line}`, borderRadius: 12, overflow: "hidden" }}>
         <div style={{ padding: 14, borderBottom: `1px solid ${C.line}`, display: "flex", gap: 10 }}>
           <div style={{ position: "relative", flex: "1 1 320px" }}>
             <Search size={14} color={C.inkFaint} style={{ position: "absolute", left: 10, top: 11 }} />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search motorist, plate, violation, or location" style={{ width: "100%", height: 36, padding: "0 10px 0 30px", border: `1px solid ${C.line}`, borderRadius: 8, fontSize: 12, background: C.surface, color: C.ink }} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search motorist, plate number, violation or barangay" style={{ width: "100%", height: 36, padding: "0 10px 0 30px", border: `1px solid ${C.line}`, borderRadius: 8, fontSize: 12, background: C.surface, color: C.ink }} />
           </div>
         </div>
 

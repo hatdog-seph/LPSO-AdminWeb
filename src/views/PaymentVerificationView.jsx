@@ -95,8 +95,8 @@ export default function PaymentVerificationView({ goTab }) {
   return (
     <div className="et-fade-in">
       <PageHeader
-        title="Payment verification"
-        subtitle="Review and verify motorist citation payments processed through the Motorist Portal"
+        title="Payment Verification"
+        subtitle="Review citation payments made through the Motorist Portal"
         actions={
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}>
             <button
@@ -138,7 +138,7 @@ export default function PaymentVerificationView({ goTab }) {
           <div style={{ position: "relative", flex: "1 1 240px" }}>
             <Search size={14} color={C.inkFaint} style={{ position: "absolute", left: 10, top: 11 }} />
             <input value={query} onChange={e => setQuery(e.target.value)}
-              placeholder="Search ticket no. or transaction ID..."
+              placeholder="Search ticket number or transaction ID"
               style={{ ...input, paddingLeft: 31 }} />
           </div>
           <select value={status} onChange={e => setStatus(e.target.value)} style={{ ...input, width: 160 }}>

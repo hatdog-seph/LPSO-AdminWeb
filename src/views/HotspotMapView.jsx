@@ -58,8 +58,8 @@ export default function HotspotMapView() {
   return (
     <div className="et-fade-in">
       <PageHeader
-        title="Geospatial hotspot mapping"
-        subtitle="Citation density by location, calculated from the same GPS-tagged records shown on the map"
+        title="Hotspot map"
+        subtitle="Areas with the most citations, based on the GPS location where each citation was issued"
         live
       />
 
@@ -72,7 +72,7 @@ export default function HotspotMapView() {
             the hotspot area are excluded from the ranking.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 18, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.line}` }}>
-            <LegendItem color={C.danger} label="Hotspot (highest citation count barangay)" />
+            <LegendItem color={C.danger} label="Hotspot (barangay with the most citations)" />
             <LegendItem color={C.accent} label="Barangay (citation count)" />
             <LegendItem color={C.citationMarker} label="Citation location" />
           </div>

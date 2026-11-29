@@ -95,8 +95,8 @@ export default function EnforcersView() {
   return (
     <div className="et-fade-in">
       <PageHeader
-        title="Enforcer administration"
-        subtitle={`${enforcers.length} registered enforcers \u00b7 new registrations sync straight to the enforcer app`}
+        title="Enforcers"
+        subtitle={`${enforcers.length} registered enforcers \u00b7 new accounts can sign in to the enforcer app right away`}
       />
 
       <Panel title={`Registered enforcers (${filtered.length})`}>
@@ -104,7 +104,7 @@ export default function EnforcersView() {
           <div style={{ position: "relative", flex: "1 1 260px" }}>
             <Search size={14} color={C.inkFaint} style={{ position: "absolute", left: 10, top: 11 }} />
             <input value={query} onChange={e => setQuery(e.target.value)}
-              placeholder="Search name, badge, role..."
+              placeholder="Search name, badge number or role"
               style={{ ...input, paddingLeft: 31 }} />
           </div>
           <select value={role} onChange={e => setRole(e.target.value)} style={{ ...input, width: 170 }}>
@@ -134,7 +134,7 @@ export default function EnforcersView() {
             </thead>
             <tbody>
               {enforcersLoading && (
-                <tr><td colSpan={5} style={{ padding: 28, textAlign: "center", color: C.inkFaint }}>Loading roster...</td></tr>
+                <tr><td colSpan={5} style={{ padding: 28, textAlign: "center", color: C.inkFaint }}>Loading enforcers...</td></tr>
               )}
               {!enforcersLoading && filtered.map(e => {
                 const count = citations.filter(c => c.enforcerId === e.id).length;
@@ -174,7 +174,7 @@ export default function EnforcersView() {
             <div style={{ padding: "16px 18px", borderBottom: `1px solid ${C.line}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
                 <div style={{ fontSize: 16, fontWeight: 700 }}>{editing.id ? "Edit Enforcer" : "Add Enforcer"}</div>
-                <div style={{ fontSize: 11, color: C.inkFaint }}>{editing.id || "New registration \u2192 syncs to the enforcer app"}</div>
+                <div style={{ fontSize: 11, color: C.inkFaint }}>{editing.id || "New enforcer account"}</div>
               </div>
               <button type="button" className="et-btn" onClick={closeForm}
                 style={{ padding: 6, background: "transparent", color: C.inkSoft }}>
@@ -186,7 +186,7 @@ export default function EnforcersView() {
               <Field label="Full name">
                 <input required autoFocus value={editing.name} onChange={e => setEditing(x => ({ ...x, name: e.target.value }))} style={input} />
               </Field>
-              <Field label="Badge number (also their enforcer-app login ID)">
+              <Field label="Badge number (used to sign in to the enforcer app)">
                 <input required disabled={!!editing.id} value={editing.badge}
                   onChange={e => setEditing(x => ({ ...x, badge: e.target.value.trim() }))}
                   placeholder="e.g. 1046" style={{ ...input, ...(editing.id ? { background: C.surfaceSunk, color: C.inkFaint } : {}) }} />

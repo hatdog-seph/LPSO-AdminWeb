@@ -54,10 +54,10 @@ export default function Sidebar({ tab, setTab }) {
       </nav>
 
       <div style={{ padding: "14px 20px 20px", borderTop: `1px solid ${C.sidebarLine}` }}>
-        <div style={{ fontSize: 10.5, color: C.sidebarTextDim, marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>System status</div>
+        <div style={{ fontSize: 10.5, color: C.sidebarTextDim, marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>Office</div>
         <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#CFE3D8" }}>
           <span style={{ width: 7, height: 7, borderRadius: 999, background: "#4CAF7D" }} />
-          All modules operational
+          Libmanan Public Safety Office
         </div>
       </div>
     </aside>
