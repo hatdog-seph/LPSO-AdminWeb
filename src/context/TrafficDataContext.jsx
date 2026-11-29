@@ -507,16 +507,20 @@ export function TrafficDataProvider({ children }) {
 
   const deleteEnforcer = async (id) => {
     const enforcer = enforcers.find(e => e.id === id);
-    const { error } = await supabase.from("enforcer").delete().eq("enforcer_id", id);
+    // permanently deletes the enforcer, every citation they issued (with all
+    // linked records and photos) and every report filed against them
+    const citationIds = citations.filter(c => c.enforcerId === id).map(c => c.id);
+    const { data, error } = await supabase.rpc("delete_enforcer_cascade", { p_enforcer_id: id });
 
     if (error) {
-      const message = error.code === "23503"
-        ? "Can't delete this enforcer - they have citations on file. Remove/reassign those first."
-        : error.message;
+      const message = `Could not delete enforcer: ${error.message}`;
       window.alert(message);
       return { ok: false, error: message };
     }
 
+    await removeStoredFiles(data);
+    dropLocalCitations(citationIds);
+    setReports(prev => prev.filter(r => r.enforcerId !== id));
     setEnforcers(prev => prev.filter(e => e.id !== id));
     if (enforcer) {
       addNotification({ title: "Enforcer Deleted", message: `${enforcer.name} (${enforcer.badge}) was removed from the roster.` });

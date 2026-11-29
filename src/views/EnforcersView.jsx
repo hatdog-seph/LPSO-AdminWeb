@@ -28,6 +28,7 @@ export default function EnforcersView() {
   const {
     enforcers, enforcersLoading, enforcersError, citations,
     addEnforcer, updateEnforcer, deleteEnforcer,
+    citations: allCitations = [], reports: allReports = [],
   } = useTrafficData();
 
   const [query, setQuery] = useState("");
@@ -80,7 +81,12 @@ export default function EnforcersView() {
   };
 
   const remove = async (enforcer) => {
-    if (window.confirm(`Delete ${enforcer.name} (${enforcer.badge})? This cannot be undone.`)) {
+    if (window.confirm(
+      `Permanently delete ${enforcer.name} (${enforcer.badge})?\n\nThis will also delete:\n` +
+      `- ${allCitations.filter(c => c.enforcerId === enforcer.id).length} citation(s) they issued, with violations, payments, SMS logs and photos\n` +
+      `- ${allReports.filter(r => r.enforcerId === enforcer.id).length} motorist report(s) filed against them\n\n` +
+      `Motorist accounts are kept. This cannot be undone.`
+    )) {
       const result = await deleteEnforcer(enforcer.id);
       if (result.ok && editing?.id === enforcer.id) closeForm();
     }
