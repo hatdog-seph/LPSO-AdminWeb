@@ -137,7 +137,7 @@ export default function EnforcersView() {
                 <tr><td colSpan={5} style={{ padding: 28, textAlign: "center", color: C.inkFaint }}>Loading roster...</td></tr>
               )}
               {!enforcersLoading && filtered.map(e => {
-                const count = citations.filter(c => c.officer === e.name).length;
+                const count = citations.filter(c => c.enforcerId === e.id).length;
                 return (
                   <tr key={e.id} className="et-row">
                     <td style={cellStyle}><span className="et-mono">{e.badge}</span></td>
