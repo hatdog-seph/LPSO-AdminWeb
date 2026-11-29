@@ -1,5 +1,5 @@
 import React from "react";
-import { X, QrCode } from "lucide-react";
+import { X } from "lucide-react";
 import { C } from "../theme.js";
 import { peso, fmtDate, fmtTime, statusColors } from "../data/geoData.js";
 import StatusPill from "./StatusPill.jsx";
@@ -109,18 +109,6 @@ export default function CitationDrawer({ citation, onClose }) {
           )}
         </Section>
 
-        <div style={{
-          border: `1px dashed ${C.lineStrong}`, borderRadius: 10, padding: 14,
-          display: "flex", alignItems: "center", gap: 12, background: C.surfaceSunk,
-        }}>
-          <div style={{ width: 44, height: 44, borderRadius: 8, background: C.surface, border: `1px solid ${C.line}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <QrCode size={22} color={C.inkSoft} />
-          </div>
-          <div>
-            <div style={{ fontSize: 12.5, fontWeight: 600, color: C.ink }}>QR citation portal</div>
-            <div style={{ fontSize: 11.5, color: C.inkFaint }}>Motorist-facing tracking link (Objective 3)</div>
-          </div>
-        </div>
       </div>
     </div>
   );
