@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Search, Pencil, Trash2, X, MessageSquare } from "lucide-react";
+import { Search, Pencil, Trash2, X, MessageSquare, Eye } from "lucide-react";
 import { C, cellStyle } from "../theme.js";
 import PageHeader from "../components/PageHeader.jsx";
 import StatusPill from "../components/StatusPill.jsx";
@@ -32,7 +32,7 @@ const inputStyle = {
 const canSms = (c) => !!c.phone && (c.status === "Pending" || c.status === "Overdue");
 const smsTitle = (c) => !c.phone ? "No phone number on file" : canSms(c) ? "Send SMS reminder" : `Citation is ${c.status}`;
 
-export default function CitationsView() {
+export default function CitationsView({ onOpen }) {
   const { citations, ordinances = [], enforcers = [], barangays = [], updateCitation, deleteCitation } = useTrafficData();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("All");
@@ -131,6 +131,8 @@ export default function CitationsView() {
                   <td style={cellStyle}>{c.date}</td>
                   <td style={cellStyle}><StatusPill status={c.status} /></td>
                   <td style={{ ...cellStyle, whiteSpace: "nowrap" }}>
+                    <button className="et-btn" title="View full details" onClick={() => onOpen?.(c)}
+                      style={{ padding: 6, borderRadius: 6, background: C.surfaceSunk, color: C.ink, border: `1px solid ${C.line}`, marginRight: 5 }}><Eye size={14} /></button>
                     <button className="et-btn" title={smsTitle(c)} disabled={!canSms(c)} onClick={() => setSmsTarget(c)}
                       style={{ padding: 6, borderRadius: 6, background: C.successSoft, color: C.successDark, marginRight: 5, opacity: canSms(c) ? 1 : 0.35, cursor: canSms(c) ? "pointer" : "not-allowed" }}><MessageSquare size={14} /></button>
                     <button className="et-btn" title="Edit citation" onClick={() => openEdit(c)}

@@ -27,9 +27,19 @@ function Row({ k, v, mono, bold }) {
 }
 
 export default function CitationDrawer({ citation, onClose }) {
-  const { citations = [] } = useTrafficData();
+  const { citations = [], payments = [] } = useTrafficData();
   const offenseLevel = React.useMemo(() => (citation ? computeOffenses(citations).get(citation.id)?.level : null), [citations, citation]);
+  // payment record for this ticket: the settled one if any, otherwise the latest attempt
+  const payment = React.useMemo(() => {
+    if (!citation) return null;
+    const mine = payments.filter(p => p.citationId === citation.id);
+    return mine.find(p => p.status === "paid") || mine[0] || null;
+  }, [payments, citation]);
   if (!citation) return null;
+  const violations = citation.violations?.length
+    ? citation.violations
+    : [{ id: citation.ordinanceId, code: citation.ordinance?.code, desc: citation.ordinance?.desc || citation.violation, fine: citation.amount }];
+  const paidAt = payment ? (payment.verifiedAt || payment.updatedAt || payment.createdAt) : null;
   const sc = statusColors(citation.status);
   return (
     <div style={{
@@ -56,16 +66,23 @@ export default function CitationDrawer({ citation, onClose }) {
         <Section title="Motorist & vehicle">
           <Row k="Motorist" v={citation.motorist} />
           <Row k="Driver's license" v={citation.license || "—"} />
+          <Row k="Contact no." v={citation.phone || "—"} />
           <Row k="Vehicle" v={citation.vehicle?.type || "—"} />
           <Row k="Plate no." v={citation.vehicle?.plate || citation.plateNumber || "—"} mono />
         </Section>
 
-        <Section title="Violation">
-          <Row k="Ordinance" v={citation.ordinance?.code || "—"} mono />
-          <Row k="Description" v={citation.ordinance?.desc || citation.violation || "—"} />
-          <Row k="Category" v={citation.ordinance?.category || "Traffic"} />
+        <Section title={violations.length > 1 ? `Violations (${violations.length})` : "Violation & ordinance"}>
+          {violations.map((v, i) => (
+            <div key={`${v.id || v.code}-${i}`} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
+              <span>
+                <span style={{ color: C.ink, fontWeight: 600 }}>{v.desc || "—"}</span>
+                <span className="et-mono" style={{ display: "block", fontSize: 11, color: C.inkFaint }}>{v.code || "—"}</span>
+              </span>
+              <span style={{ color: C.ink, fontWeight: 500, whiteSpace: "nowrap" }}>{peso(v.fine)}</span>
+            </div>
+          ))}
           <Row k="Offense" v={<OffenseBadge level={offenseLevel} quiet />} />
-          <Row k="Fine" v={peso(citation.amount)} bold />
+          <Row k="Total fine" v={peso(citation.amount)} bold />
         </Section>
 
         <Section title="Location">
@@ -77,14 +94,20 @@ export default function CitationDrawer({ citation, onClose }) {
           <Row k="Issued at" v={(() => { const d = citation.issuedAt instanceof Date ? citation.issuedAt : new Date(citation.issuedAt || `${citation.date || ""}T${citation.time || "00:00"}`); return Number.isNaN(d.getTime()) ? `${citation.date || "—"} ${citation.time || ""}` : `${fmtDate(d)}, ${fmtTime(d)}`; })()} />
         </Section>
 
-        {citation.payment && (
-          <Section title="Payment">
-            <Row k="Reference no." v={citation.payment.ref} mono />
-            <Row k="Method" v={citation.payment.method} />
-            <Row k="Verified by" v={citation.payment.verifiedBy} />
-            <Row k="Settled" v={fmtDate(citation.payment.settledAt)} />
-          </Section>
-        )}
+        <Section title="Payment">
+          {payment ? (
+            <>
+              <Row k="Status" v={payment.statusLabel || payment.status || "—"} bold={payment.status === "paid"} />
+              <Row k="Amount paid" v={peso(payment.amount)} />
+              <Row k="Method" v={payment.method || "—"} />
+              <Row k="Reference no." v={payment.referenceNumber || payment.paymongoIntentId || "—"} mono />
+              <Row k={payment.status === "paid" ? "Paid on" : "Last update"} v={paidAt ? `${fmtDate(new Date(paidAt))}, ${fmtTime(new Date(paidAt))}` : "—"} />
+              {payment.verifiedBy && <Row k="Verified by" v={payment.verifiedBy} />}
+            </>
+          ) : (
+            <div style={{ fontSize: 12.5, color: C.inkFaint }}>No payment recorded yet.</div>
+          )}
+        </Section>
 
         <div style={{
           border: `1px dashed ${C.lineStrong}`, borderRadius: 10, padding: 14,
