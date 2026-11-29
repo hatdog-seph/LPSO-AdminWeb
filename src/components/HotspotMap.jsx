@@ -70,13 +70,11 @@ const peso = (n) => `₱${Number(n || 0).toLocaleString("en-PH")}`;
 
 // Vehicle photo from the private citation-photos bucket. A short-lived signed
 // link is requested only when the photo is actually on screen.
-// time of day read straight from the stored text (the enforcer app saves local
-// time, so converting time zones in the browser would shift it)
+// time of day in local (Philippine) time
 function issuedTime(c) {
-  const m = /[T ](\d{2}):(\d{2})/.exec(String(c.issuedAt || ""));
-  if (!m) return "";
-  const h = Number(m[1]);
-  return `${h % 12 === 0 ? 12 : h % 12}:${m[2]} ${h >= 12 ? "PM" : "AM"}`;
+  const d = new Date(c.issuedAt || "");
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
 function VehiclePhoto({ path, visible }) {

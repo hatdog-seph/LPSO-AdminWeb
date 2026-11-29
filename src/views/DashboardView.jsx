@@ -223,9 +223,8 @@ export default function DashboardView({
      CITATIONS TODAY
   ---------------------------------- */
 
-  const todayKey = new Date()
-    .toISOString()
-    .slice(0, 10);
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
   const today = useMemo(() => {
     return citations.filter((c) => {
@@ -237,10 +236,8 @@ export default function DashboardView({
         return c.date === todayKey;
       }
 
-      return (
-        d.toISOString().slice(0, 10) ===
-        todayKey
-      );
+      // compare local (Philippine) calendar dates
+      return c.date === todayKey;
     });
   }, [citations, todayKey]);
 

@@ -140,6 +140,19 @@ const CITATION_SELECT = `
   citation_violation ( ordinance_id, ordinance_code, violation_description, fine_amount )
 `;
 
+// The database stores times in UTC. Convert to this computer's local time
+// (Philippine time) as "YYYY-MM-DDTHH:mm:ss+08:00", so every page that reads
+// the date or hour from the text shows local time.
+const pad2 = (n) => String(n).padStart(2, "0");
+function toLocalIso(d) {
+  const off = -d.getTimezoneOffset();
+  const sign = off >= 0 ? "+" : "-";
+  const abs = Math.abs(off);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` +
+    `T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}` +
+    `${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`;
+}
+
 function fromCitationRow(row, barangays) {
   const loc = row.citation_location;
   const violations = row.citation_violation || [];
@@ -180,9 +193,9 @@ function fromCitationRow(row, barangays) {
     barangay: barangayName ? { name: barangayName } : null,
     locationId: row.location_id,
     position,
-    date: issued ? issued.toISOString().slice(0, 10) : "",
+    date: issued ? toLocalIso(issued).slice(0, 10) : "",
     time: issued ? issued.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
-    issuedAt: row.issued_at,
+    issuedAt: issued ? toLocalIso(issued) : row.issued_at,
     status: row.status || "Pending",
     synced: row.is_synced !== false,
     qrCodeData: row.qr_code_data || null,
