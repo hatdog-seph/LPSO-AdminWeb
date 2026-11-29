@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Search, Pencil, Trash2, X, MessageSquare, Eye } from "lucide-react";
+import { Search, Pencil, Trash2, X, MessageSquare } from "lucide-react";
 import { C, cellStyle } from "../theme.js";
 import PageHeader from "../components/PageHeader.jsx";
 import StatusPill from "../components/StatusPill.jsx";
@@ -122,7 +122,7 @@ export default function CitationsView({ onOpen }) {
             </tr></thead>
             <tbody>
               {filtered.map(c => (
-                <tr key={c.id} className="et-row">
+                <tr key={c.id} className="et-row" onClick={() => onOpen?.(c)} style={{ cursor: "pointer" }} title="Open citation details">
                   <td style={cellStyle}><span className="et-mono">{c.ticket || c.id}</span></td>
                   <td style={cellStyle}><div style={{ fontWeight: 600 }}>{c.motorist}</div><div style={{ fontSize: 10.5, color: C.inkFaint }}>{c.plateNumber}</div></td>
                   <td style={cellStyle}><div>{c.violation}</div><div style={{ fontSize: 10.5, color: C.inkFaint }}>{c.ordinance?.code || c.ordinanceId || "No ordinance linked"} · ₱{Number(c.amount || 0).toLocaleString("en-PH")}</div></td>
@@ -130,11 +130,9 @@ export default function CitationsView({ onOpen }) {
                   <td style={cellStyle}>{c.zone}</td>
                   <td style={cellStyle}>{c.date}</td>
                   <td style={cellStyle}><StatusPill status={c.status} /></td>
-                  <td style={{ ...cellStyle, whiteSpace: "nowrap" }}>
+                  <td style={{ ...cellStyle, whiteSpace: "nowrap" }} onClick={e => e.stopPropagation()}>
                     <button className="et-btn" title={smsTitle(c)} disabled={!canSms(c)} onClick={() => setSmsTarget(c)}
                       style={{ padding: 6, borderRadius: 6, background: C.successSoft, color: C.successDark, marginRight: 5, opacity: canSms(c) ? 1 : 0.35, cursor: canSms(c) ? "pointer" : "not-allowed" }}><MessageSquare size={14} /></button>
-                    <button className="et-btn" title="View full details" onClick={() => onOpen?.(c)}
-                      style={{ padding: 6, borderRadius: 6, background: C.surfaceSunk, color: C.ink, border: `1px solid ${C.line}`, marginRight: 5 }}><Eye size={14} /></button>
                     <button className="et-btn" title="Edit citation" onClick={() => openEdit(c)}
                       style={{ padding: 6, borderRadius: 6, background: C.infoSoft, color: C.infoDark, marginRight: 5 }}><Pencil size={14} /></button>
                     <button className="et-btn" title="Delete citation" onClick={() => remove(c)}
