@@ -227,8 +227,14 @@ export function TrafficDataProvider({ children }) {
   useEffect(() => localStorage.setItem(NOTIF_STORAGE, JSON.stringify(notifications)), [notifications]);
 
   const addNotification = ({ title, message }) => setNotifications(prev => [
-    { id: Date.now(), title, message, time: new Date().toLocaleTimeString() }, ...prev,
+    { id: Date.now(), title, message, time: new Date().toLocaleTimeString(), read: false }, ...prev,
   ].slice(0, 8));
+
+  // mark one notification (clicked) or all of them as read; saved in localStorage
+  const markNotificationRead = (id) =>
+    setNotifications(prev => prev.map(n => (n.id === id ? { ...n, read: true } : n)));
+  const markAllNotificationsRead = () =>
+    setNotifications(prev => prev.map(n => (n.read ? n : { ...n, read: true })));
 
 
   const refreshBarangays = async () => {
@@ -794,7 +800,7 @@ export function TrafficDataProvider({ children }) {
 
   const value = useMemo(() => ({
     citations, citationsLoading, citationsError, refreshCitations,
-    notifications, enforcers, enforcersLoading, enforcersError, officers,
+    notifications, markNotificationRead, markAllNotificationsRead, enforcers, enforcersLoading, enforcersError, officers,
     ordinances, ordinancesLoading, ordinancesError,
     reports, reportsLoading, reportsError, refreshReports, updateReport,
     payments, paymentsLoading, paymentsError, refreshPayments, refreshPaymentStatus, refreshAllPendingPayments, markPaymentPaidManually,
