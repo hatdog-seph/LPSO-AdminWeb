@@ -152,7 +152,15 @@ export function generateInsights(citations, opts = {}) {
       id: "deploy-when", category: "Enforcer deployment", area: "When to deploy",
       finding: `${r1(share)}% of citations were issued between ${hourLabel(best.start)} and ${hourLabel(best.start + 3)}. The busiest day is ${WEEKDAYS[topDay]} (${weekdays[topDay]} citations).`,
       recommendation: `Schedule patrol shifts to cover ${hourLabel(best.start)} to ${hourLabel(best.start + 3)}, particularly on ${WEEKDAYS[topDay]}s.`,
-      evidence: WEEKDAYS.map((d, i) => `${d}: ${weekdays[i]}`),
+      evidence: [
+        // the time data behind the finding: the busiest window, then every hour with citations
+        `Busiest window, ${hourLabel(best.start)} to ${hourLabel(best.start + 3)}: ${best.count} of ${timed} citations (${r1(share)}%)`,
+        ...hours
+          .map((n, h) => ({ n, h }))
+          .filter((x) => x.n > 0)
+          .map(({ n, h }) => `${hourLabel(h)} to ${hourLabel(h + 1)}: ${plural(n, "citation")} (${r1(pct(n, timed))}%)`),
+        ...WEEKDAYS.map((d, i) => `${d}: ${plural(weekdays[i], "citation")}`),
+      ],
       normalNote: `Citations are spread throughout the day. The busiest window accounts for ${r1(share)}%, below the ${s.peakWindowSharePct}% threshold.`,
     }, share, s.peakWindowSharePct);
   } else {
