@@ -469,7 +469,9 @@ body.et-map-full .et-sidebar, body.et-map-full .et-topbar { visibility: hidden; 
 .receipt-note { margin: 18px 0 0; font-size: 11.5px; color: #64748B; line-height: 1.5; }
 @media (max-width: 480px) { .receipt-paper { padding: 20px 16px; } .receipt-grid { grid-template-columns: 1fr; } }
 @media print {
-  body > *:not(.receipt-overlay) { display: none !important; }
+  /* only while a receipt is open: print the receipt alone. Other pages
+     (e.g. the Monthly Report) print normally. */
+  body:has(> .receipt-overlay) > *:not(.receipt-overlay) { display: none !important; }
   .receipt-overlay { position: static !important; background: #fff !important; padding: 0 !important; overflow: visible !important; }
   .receipt-paper { border: 0 !important; }
 }
