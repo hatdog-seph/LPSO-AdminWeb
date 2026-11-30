@@ -1,10 +1,3 @@
-// Builds the monthly report as plain data, then writes it as CSV, Excel,
-// Word or PDF. Heavy libraries are loaded only when that format is chosen.
-//
-// A cell is a string/number, or { money: n } (a peso amount). CSV and Excel
-// keep money as real numbers; Word and PDF show "PHP 1,234.00" because the
-// built-in PDF font has no peso sign.
-
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",

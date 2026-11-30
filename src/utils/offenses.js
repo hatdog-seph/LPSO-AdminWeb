@@ -1,9 +1,3 @@
-// Offense tracking for the admin side.
-//
-// An offense number counts how many times the same motorist has been cited for the same violation, in date order.
-// The 1st citation for a violation is the 1st offense, the next is the 2nd.
-// Voided citations are ignored. This matches the check done in the enforcer app.
-
 export const ordinal = (n) => {
   const v = n % 100;
   if (v >= 11 && v <= 13) return `${n}th`;

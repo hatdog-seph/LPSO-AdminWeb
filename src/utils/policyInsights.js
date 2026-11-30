@@ -1,10 +1,3 @@
-// Rule-based Decision Support System (DSS) for the LPSO.
-//
-// It reads the citation records already in the system and applies a small set
-// of transparent if-then rules. Every recommendation carries the numbers it is
-// based on, so an administrator can see WHY it was suggested and decide for
-// themselves. Nothing here predicts the future or changes any data.
-
 export const DEFAULT_SETTINGS = {
   hotspotSharePct: 30,   // one barangay holds at least this % of citations
   peakWindowSharePct: 40, // best 3-hour window holds at least this % of citations
