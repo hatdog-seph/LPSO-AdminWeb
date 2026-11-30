@@ -1,3 +1,12 @@
+import { personKey } from "./offenses.js";
+
+// Rule-based Decision Support System (DSS) for the LPSO.
+//
+// It reads the citation records already in the system and applies a small set
+// of transparent if-then rules. Every recommendation carries the numbers it is
+// based on, so an administrator can see WHY it was suggested and decide for
+// themselves. Nothing here predicts the future or changes any data.
+
 export const DEFAULT_SETTINGS = {
   hotspotSharePct: 30,   // one barangay holds at least this % of citations
   peakWindowSharePct: 40, // best 3-hour window holds at least this % of citations
@@ -175,12 +184,14 @@ export function generateInsights(citations, opts = {}) {
   }
 
   // ---- 4. WHO to target: repeat offenders ----------------------------------
+  // one person = same license number, or same full name for drivers without a license
   const byMotorist = new Map();
   citations.forEach((c) => {
-    if (!c.motoristId) return;
-    const e = byMotorist.get(c.motoristId) || { name: c.motorist || "Unknown", count: 0 };
+    const key = personKey(c);
+    if (!key) return;
+    const e = byMotorist.get(key) || { name: c.motorist || "Unknown", count: 0 };
     e.count += 1;
-    byMotorist.set(c.motoristId, e);
+    byMotorist.set(key, e);
   });
   const repeaters = [...byMotorist.values()].filter(m => m.count >= s.repeatMin).sort((a, b) => b.count - a.count);
   add({

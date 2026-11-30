@@ -20,9 +20,34 @@ function violationsOf(c) {
   return out;
 }
 
-// Same person: matched by motorist record. The plate number is used only when a
-// record has no motorist link, so different people who share a plate are not merged.
+// license number ignoring dashes, spaces and letter case; "" when there is none
+const licenseKey = (c) => {
+  const k = String(c.license || "").replace(/[\s-]/g, "").toUpperCase();
+  return k === "NOLICENSE" || k === "—" ? "" : k;
+};
+
+// full name ignoring letter case, periods and extra spaces
+export const nameKey = (c) => String(c.motorist || "").toLowerCase().replace(/\./g, "").replace(/,/g, " ").trim().replace(/\s+/g, " ");
+
+// one key per person: license number, or for drivers without a license their
+// full name (same rule as the enforcer app)
+export const personKey = (c) => {
+  const lic = licenseKey(c);
+  if (lic) return `L:${lic}|${nameKey(c)}`;
+  const n = nameKey(c);
+  return n ? `N:${n}` : (c.motoristId ? `M:${c.motoristId}` : "");
+};
+
+// Same person: licensed drivers by license number AND full name; drivers
+// without a license by full name (letter case, periods, commas and spaces ignored).
 const sameMotorist = (a, b) => {
+  const la = licenseKey(a);
+  // licensed: same license number AND same full name
+  if (la) return la === licenseKey(b) && nameKey(a) !== "" && nameKey(a) === nameKey(b);
+  if (!licenseKey(b)) {
+    const na = nameKey(a);
+    if (na && na === nameKey(b)) return true;
+  }
   if (a.motoristId && b.motoristId) return a.motoristId === b.motoristId;
   const pa = plateKey(a);
   return !!pa && pa === plateKey(b);
