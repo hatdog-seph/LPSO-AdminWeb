@@ -10,14 +10,25 @@ const addDays = (n) => {
   return d.toISOString().slice(0, 10);
 };
 
+// "Dec 7, 2026" style dates
 const fmtDate = (iso) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" });
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+const fmtIssued = (value) => {
+  const d = new Date(value || "");
+  return Number.isNaN(d.getTime()) ? "" :
+    d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "Asia/Manila" });
+};
+
+const SESSION_ENDED = "Your sign-in session has ended (you may have signed out on another device). Please sign out and sign in again, then retry.";
 
 // Keep this wording in sync with buildMessage() in supabase/functions/send-sms-reminder/index.ts.
 // "PHP" is used instead of the peso sign because non-GSM characters force a 70-character SMS segment.
-export function buildPreview({ ticket, violation, amount, deadline, portalUrl }) {
-  return `LPSO Libmanan: Pending citation ${ticket} for ${violation}. Fine: PHP ${Number(amount || 0).toLocaleString("en-PH")}. ` +
-    `Please settle by ${fmtDate(deadline)} at the LPSO office.`; // no link: carriers block SMS with URLs
+export function buildPreview({ name, violation, amount, issuedAt, deadline }) {
+  // no link: carriers block SMS with URLs
+  return `PAALALA mula sa LPSO Libmanan: ${(name || "").trim()}, hindi pa bayad ang inyong violation ticket ` +
+    `para sa ${violation} noong ${issuedAt ? fmtIssued(issuedAt) : "[petsa]"}. ` +
+    `Multa: PHP ${Number(amount || 0).toLocaleString("en-PH")}. ` +
+    `Magbayad bago ${fmtDate(deadline)} sa pamamagitan ng pag-scan ng QR code sa inyong ticket o sa LPSO office.`;
 }
 
 const segments = (len) => (len <= 160 ? 1 : Math.ceil(len / 153));
@@ -44,12 +55,12 @@ export default function SmsReminderDialog({ citation, onClose }) {
   }, [citation.id]);
 
   const message = useMemo(() => buildPreview({
-    ticket: citation.ticket || citation.id,
-    violation: citation.violation,
+    name: citation.motorist,
+    violation: citation.violations?.[0]?.desc || citation.violation,
     amount: citation.amount,
+    issuedAt: citation.issuedAt,
     deadline,
-    portalUrl,
-  }), [citation, deadline, portalUrl]);
+  }), [citation, deadline]);
 
   const send = async () => {
     setSending(true);
@@ -61,6 +72,7 @@ export default function SmsReminderDialog({ citation, onClose }) {
     if (error || data?.error) {
       let text = data?.error || error?.message || "Failed to send SMS.";
       try { const body = await error?.context?.json?.(); if (body?.error) text = body.error; } catch { /* keep text */ }
+      if (text === "Not signed in.") text = SESSION_ENDED;
       setResult({ ok: false, text });
     } else {
       setResult({ ok: true, text: "SMS sent to the motorist." });

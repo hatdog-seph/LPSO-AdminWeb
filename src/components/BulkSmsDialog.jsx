@@ -24,6 +24,7 @@ async function sendReminder(citationId, deadline) {
   if (!error && !data?.error) return { ok: true };
   let text = data?.error || error?.message || "Failed to send.";
   try { const body = await error?.context?.json?.(); if (body?.error) text = body.error; } catch { /* keep text */ }
+  if (text === "Not signed in.") text = "Your sign-in session has ended. Please sign out and sign in again, then retry.";
   return { ok: false, text };
 }
 
@@ -51,10 +52,10 @@ export default function BulkSmsDialog({ citations, onClose }) {
   const recent = useMemo(() => pending.filter(c => validPhone(c.phone) && recentIds?.has(c.id)), [pending, recentIds]);
   const eligible = useMemo(() => pending.filter(c => validPhone(c.phone) && !recentIds?.has(c.id)), [pending, recentIds]);
 
-  const sampleMessage = buildPreview({ ticket: "[ticket]", violation: "[violation]", amount: 0, deadline, portalUrl })
-    .replace("PHP 0", "PHP [amount]");
+  const sampleMessage = buildPreview({ name: "[pangalan]", violation: "[violation]", amount: 0, issuedAt: null, deadline })
+    .replace("PHP 0", "PHP [multa]");
   const totalSms = useMemo(() => eligible.reduce((sum, c) =>
-    sum + segments(buildPreview({ ticket: c.ticket || c.id, violation: c.violation, amount: c.amount, deadline, portalUrl }).length), 0),
+    sum + segments(buildPreview({ name: c.motorist, violation: c.violations?.[0]?.desc || c.violation, amount: c.amount, issuedAt: c.issuedAt, deadline }).length), 0),
   [eligible, deadline, portalUrl]);
 
   const start = async () => {

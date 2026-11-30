@@ -57,7 +57,10 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
-    await supabase.auth.signOut();
+    // "local": sign out this browser only. The default ("global") would also end
+    // the admin's sessions on every other computer, breaking SMS and other
+    // server actions there until they sign in again.
+    await supabase.auth.signOut({ scope: "local" });
   }
 
   const user = session?.user
