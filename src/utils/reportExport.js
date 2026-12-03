@@ -34,7 +34,7 @@ function buildRecords(citations = []) {
     ]);
 }
 
-export function buildReportModel({ month, year, stats, paymentStats, generatedBy, generatedAt, citations }) {
+export function buildReportModel({ month, year, stats, paymentStats, generatedBy, generatedAt, citations, statusFilter = "All" }) {
   const pct = (n) => `${((n / stats.total) * 100 || 0).toFixed(1)}%`;
   const topBrgy = stats.barangayDistribution[0];
   const topViol = stats.violationFrequency[0];
@@ -47,8 +47,9 @@ export function buildReportModel({ month, year, stats, paymentStats, generatedBy
   return {
     org: "Libmanan Public Safety Office",
     title: "LPSO Monthly Traffic Citation Report",
-    period: `${MONTHS[month]} ${year}`,
-    fileBase: `LPSO-Monthly-Report-${year}-${String(month + 1).padStart(2, "0")}`,
+    // e.g. "December 2026 · Settled citations only" when a status is chosen
+    period: `${MONTHS[month]} ${year}${statusFilter !== "All" ? ` · ${statusFilter} citations only` : ""}`,
+    fileBase: `LPSO-Monthly-Report-${year}-${String(month + 1).padStart(2, "0")}${statusFilter !== "All" ? `-${statusFilter}` : ""}`,
     generatedBy,
     generatedOn: generatedAt.toLocaleString("en-PH"),
     records: buildRecords(citations),

@@ -6,6 +6,13 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { computeAnalytics } from "../utils/analytics.js";
 import { buildReportModel, exportReport, EXPORT_FORMATS } from "../utils/reportExport.js";
 
+// report can cover every citation, or only Pending or only Settled ones
+const STATUS_OPTIONS = [
+  { value: "All", label: "All statuses" },
+  { value: "Pending", label: "Pending" },
+  { value: "Settled", label: "Settled" },
+];
+
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -16,6 +23,7 @@ export default function MonthlyReportView({ citations, ordinances, payments, onC
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth());
   const [year, setYear] = useState(now.getFullYear());
+  const [statusFilter, setStatusFilter] = useState("All");
 
   const years = useMemo(() => {
     const set = new Set(citations.map(c => c.date ? Number(c.date.slice(0, 4)) : null).filter(Boolean));
@@ -25,8 +33,10 @@ export default function MonthlyReportView({ citations, ordinances, payments, onC
 
   const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
   const monthCitations = useMemo(
-    () => citations.filter(c => c.date && c.date.slice(0, 7) === monthKey),
-    [citations, monthKey],
+    () => citations.filter(c =>
+      c.date && c.date.slice(0, 7) === monthKey &&
+      (statusFilter === "All" || (statusFilter === "Settled" ? c.status === "Settled" : c.status !== "Settled"))),
+    [citations, monthKey, statusFilter],
   );
   const stats = useMemo(() => computeAnalytics(monthCitations), [monthCitations]);
 
@@ -35,8 +45,11 @@ export default function MonthlyReportView({ citations, ordinances, payments, onC
   // issued one month and paid the next - the report should reflect actual
   // collection activity in the selected month.
   const monthPayments = useMemo(
-    () => (payments || []).filter(p => p.createdAt && p.createdAt.slice(0, 7) === monthKey),
-    [payments, monthKey],
+    () => (payments || []).filter(p =>
+      p.createdAt && p.createdAt.slice(0, 7) === monthKey &&
+      // Settled report: successful payments only; Pending report: unpaid attempts only
+      (statusFilter === "All" || (statusFilter === "Settled" ? p.status === "paid" : p.status !== "paid"))),
+    [payments, monthKey, statusFilter],
   );
 
   const paymentStats = useMemo(() => {
@@ -71,7 +84,7 @@ export default function MonthlyReportView({ citations, ordinances, payments, onC
     setExportError("");
     setExporting(format);
     try {
-      await exportReport(format, buildReportModel({ month, year, stats, paymentStats, generatedBy, generatedAt: new Date(), citations: monthCitations }));
+      await exportReport(format, buildReportModel({ month, year, stats, paymentStats, generatedBy, generatedAt: new Date(), citations: monthCitations, statusFilter }));
     } catch (e) {
       console.error(e);
       setExportError("Could not create the file. Please try again.");
@@ -93,6 +106,9 @@ export default function MonthlyReportView({ citations, ordinances, payments, onC
           </select>
           <select value={year} onChange={e => setYear(Number(e.target.value))} style={selectStyle}>
             {years.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} style={selectStyle} aria-label="Citation status">
+            {STATUS_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", position: "relative" }}>
@@ -126,7 +142,9 @@ export default function MonthlyReportView({ citations, ordinances, payments, onC
         <div style={{ textAlign: "center", borderBottom: `2px solid ${C.ink}`, paddingBottom: 16, marginBottom: 20 }}>
           <div style={{ fontSize: 11, letterSpacing: "0.08em", color: C.inkFaint, textTransform: "uppercase" }}>Libmanan Public Safety Office</div>
           <h1 style={{ fontSize: 20, margin: "6px 0 4px" }}>LPSO Monthly Traffic Citation Report</h1>
-          <div style={{ fontSize: 13, color: C.inkSoft }}>{MONTHS[month]} {year}</div>
+          <div style={{ fontSize: 13, color: C.inkSoft }}>
+            {MONTHS[month]} {year}{statusFilter !== "All" && ` · ${statusFilter} citations only`}
+          </div>
         </div>
 
         <ReportSection title="Summary">
