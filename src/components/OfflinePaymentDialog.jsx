@@ -148,7 +148,7 @@ export default function OfflinePaymentDialog({ onClose, onPaid }) {
 
           <div style={{ marginTop: 10, fontSize: 12, color: C.inkSoft, display: "flex", gap: 6, alignItems: "flex-start" }}>
             <Info size={13} style={{ marginTop: 2, flexShrink: 0 }} />
-            <span>Saved as Cash (Office) with a system-generated receipt number. The amount is locked to the ticket's total, and the ticket becomes Settled on the website, the app and the motorist portal.</span>
+            <span>This payment will be recorded as Cash (Office). The amount is fixed to the total due, a receipt number is issued automatically, and the citation will be marked as Settled in all systems.</span>
           </div>
 
           {error && (
