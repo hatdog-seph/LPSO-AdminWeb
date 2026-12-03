@@ -27,23 +27,35 @@ function Line({ k, v, mono, bold }) {
 
 /**
  * Record a face-to-face cash payment made at the LPSO office.
- * Typing the ticket number fills in the citation; Pay saves the payment and
+ * Typing a ticket number or motorist name finds the citation; Pay saves the payment and
  * hands the new payment back through onPaid so the receipt can open.
  */
 export default function OfflinePaymentDialog({ onClose, onPaid }) {
   const { citations = [], payments = [], recordOfflinePayment } = useTrafficData();
   const { user } = useAuth();
   const [ticket, setTicket] = useState("");
+  const [pickedId, setPickedId] = useState(null); // ticket chosen from the search list
   const [paidAt, setPaidAt] = useState(localNow);
   const [receivedBy, setReceivedBy] = useState(user?.name || user?.email || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const typed = ticket.trim().toUpperCase();
-  const citation = useMemo(
-    () => (typed ? citations.find(c => (c.ticket || "").toUpperCase() === typed) : null),
-    [citations, typed],
-  );
+  const citation = useMemo(() => {
+    if (pickedId) return citations.find(c => c.id === pickedId) || null;
+    return typed ? citations.find(c => (c.ticket || "").toUpperCase() === typed) || null : null;
+  }, [citations, typed, pickedId]);
+
+  // search by part of the ticket number or the motorist's name (case-insensitive);
+  // unpaid tickets first, newest first
+  const matches = useMemo(() => {
+    const q = ticket.trim().toLowerCase().replace(/\s+/g, " ");
+    if (citation || q.length < 2) return [];
+    return citations
+      .filter(c => (c.ticket || "").toLowerCase().includes(q) || (c.motorist || "").toLowerCase().replace(/\s+/g, " ").includes(q))
+      .sort((a, b) => (a.status === "Settled") - (b.status === "Settled") || String(b.issuedAt).localeCompare(String(a.issuedAt)))
+      .slice(0, 6);
+  }, [citations, ticket, citation]);
   const alreadyPaid = !!citation && (
     citation.status === "Settled" ||
     payments.some(p => p.citationId === citation.id && (p.status === "paid" || p.status === "verified"))
@@ -56,7 +68,7 @@ export default function OfflinePaymentDialog({ onClose, onPaid }) {
   const canPay = !!citation && !alreadyPaid && !!paidAt && !saving;
 
   const pay = async () => {
-    if (!citation) { setError("Enter a valid ticket number first."); return; }
+    if (!citation) { setError("Search for and select a ticket first."); return; }
     setSaving(true); setError("");
     const res = await recordOfflinePayment({ ticketNumber: citation.ticket, paidAt, receivedBy });
     setSaving(false);
@@ -65,7 +77,7 @@ export default function OfflinePaymentDialog({ onClose, onPaid }) {
   };
 
   let lookup = null;
-  if (typed && !citation) lookup = { tone: "danger", icon: AlertCircle, text: "Ticket not found" };
+  if (typed && !citation && !matches.length && typed.length >= 2) lookup = { tone: "danger", icon: AlertCircle, text: "No match found" };
   else if (citation && alreadyPaid) lookup = { tone: "danger", icon: AlertCircle, text: "Already paid" };
   else if (citation) lookup = { tone: "success", icon: CheckCircle2, text: "Found" };
 
@@ -86,17 +98,43 @@ export default function OfflinePaymentDialog({ onClose, onPaid }) {
         </div>
 
         <div style={{ padding: "16px 20px" }}>
-          <label style={label} htmlFor="offline-ticket">Ticket number</label>
+          <label style={label} htmlFor="offline-ticket">Ticket number or motorist name</label>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <input id="offline-ticket" autoFocus value={ticket} placeholder="LPSO-2026-0000-0000"
-              onChange={e => { setTicket(e.target.value); setError(""); }}
-              className="et-mono" style={{ ...inputStyle, flex: 1, borderColor: citation && !alreadyPaid ? C.accent : C.lineStrong }} />
+            <input id="offline-ticket" autoFocus value={ticket} placeholder="LPSO-2026-0000-0000 or Juan Dela Cruz"
+              onChange={e => { setTicket(e.target.value); setPickedId(null); setError(""); }}
+              style={{ ...inputStyle, flex: 1, borderColor: citation && !alreadyPaid ? C.accent : C.lineStrong }} />
             {lookup && (
               <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12.5, fontWeight: 600, whiteSpace: "nowrap", color: lookup.tone === "success" ? C.success : C.danger }}>
                 <lookup.icon size={15} /> {lookup.text}
               </span>
             )}
           </div>
+
+          {matches.length > 0 && (
+            <div style={{ marginTop: 8, border: `1px solid ${C.line}`, borderRadius: 10, overflow: "hidden" }}>
+              {matches.map((c, i) => {
+                const paid = c.status === "Settled";
+                return (
+                  <button key={c.id} type="button" className="et-btn"
+                    onClick={() => { setPickedId(c.id); setTicket(c.ticket); setError(""); }}
+                    style={{
+                      width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10,
+                      padding: "9px 12px", background: C.surface, textAlign: "left",
+                      borderTop: i ? `1px solid ${C.line}` : "none",
+                    }}>
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.ink }}>{c.motorist}</span>
+                      <span className="et-mono" style={{ display: "block", fontSize: 11.5, color: C.inkSoft }}>{c.ticket} · {c.date || "—"}</span>
+                    </span>
+                    <span style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      <span style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.ink }}>{money(c.amount)}</span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: paid ? C.successDark : C.danger }}>{paid ? "Paid" : c.status}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {citation && (
             <div style={{ marginTop: 14, background: C.surfaceSunk, borderRadius: 10, padding: "12px 14px" }}>
