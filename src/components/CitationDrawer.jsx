@@ -82,7 +82,15 @@ export default function CitationDrawer({ citation, onClose }) {
             </div>
           ))}
           <Row k="Offense" v={<OffenseBadge level={offenseLevel} quiet />} />
-          <Row k="Total fine" v={peso(citation.amount)} bold />
+          {citation.fee > 0 ? (
+            <>
+              <Row k="Total fine" v={peso(citation.fine)} />
+              <Row k={`Processing fee (${citation.feeRate}%)`} v={peso(citation.fee)} />
+              <Row k="Total amount due" v={peso(citation.amount)} bold />
+            </>
+          ) : (
+            <Row k="Total fine" v={peso(citation.amount)} bold />
+          )}
         </Section>
 
         <Section title="Location">

@@ -31,7 +31,7 @@ export const PAYMENT_STATUS_TONE = {
   refunded: { bg: C.infoSoft, fg: C.infoDark },
 };
 
-const SOURCE_LABELS = { qrph: "QR Ph (PayMongo)", manual: "Manually submitted reference (legacy)" };
+const SOURCE_LABELS = { qrph: "QR Ph (PayMongo)", manual: "Manually submitted reference (legacy)", office: "Cash paid at the LPSO office" };
 
 export default function PaymentDrawer({ payment, onClose }) {
   const { refreshPaymentStatus, markPaymentPaidManually } = useTrafficData();

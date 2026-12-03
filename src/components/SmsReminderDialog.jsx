@@ -27,7 +27,7 @@ export function buildPreview({ name, violation, amount, issuedAt, deadline }) {
   // no link: carriers block SMS with URLs
   return `PAALALA mula sa LPSO Libmanan: ${(name || "").trim()}, hindi pa bayad ang inyong violation ticket ` +
     `para sa ${violation} noong ${issuedAt ? fmtIssued(issuedAt) : "[petsa]"}. ` +
-    `Multa: PHP ${Number(amount || 0).toLocaleString("en-PH")}. ` +
+    `Multa: PHP ${Number(amount || 0).toLocaleString("en-PH", { maximumFractionDigits: 2 })}. ` +
     `Magbayad bago ${fmtDate(deadline)} sa pamamagitan ng pag-scan ng QR code sa inyong ticket o sa LPSO office.`;
 }
 

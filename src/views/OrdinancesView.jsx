@@ -4,6 +4,7 @@ import { C, cellStyle } from "../theme.js";
 import { peso } from "../data/geoData.js";
 import PageHeader from "../components/PageHeader.jsx";
 import TicketStat from "../components/TicketStat.jsx";
+import ProcessingFeeCard from "../components/ProcessingFeeCard.jsx";
 import { useTrafficData } from "../context/TrafficDataContext.jsx";
 
 const empty = { code: "", desc: "", fine: "" };
@@ -63,6 +64,8 @@ export default function OrdinancesView() {
         <TicketStat icon={Link2} label="Citations issued" value={linkedCitations} sub="Under these ordinances" tone="success" />
         <TicketStat icon={Link2} label="Total of listed fines" value={peso(totalScheduled)} sub="Combined value of all fines" tone="danger" />
       </div>
+
+      <ProcessingFeeCard />
 
       <div style={{ display: "flex", gap: 10, marginBottom: 16, alignItems: "center", flexWrap: "wrap" }}>
         <div style={{ position: "relative", flex: "1 1 300px" }}>

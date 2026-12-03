@@ -89,6 +89,7 @@ const PAYMENT_SELECT = `
   created_at, updated_at, verified_by, verified_at, verification_notes,
   citation:citation_id (
     ticket_number, motorist_full_name, status, ordinance_id,
+    fine_amount, processing_fee_rate, processing_fee, total_amount_due,
     ordinance:ordinance_id ( ordinance_code, violation_description, fine_amount )
   )
 `;
@@ -114,7 +115,11 @@ function fromPaymentRow(row) {
     violationCode: ordinance?.ordinance_code || null,
     violationAmount: ordinance?.fine_amount != null ? Number(ordinance.fine_amount) : null,
     amount: Number(row.amount) || 0,
-    method: row.method || (row.source === "qrph" ? "QR Ph" : "—"),
+    // fines + processing fee of the ticket this payment is for
+    citationSubtotal: citation?.fine_amount != null ? Number(citation.fine_amount) : null,
+    citationFeeRate: citation?.processing_fee_rate != null ? Number(citation.processing_fee_rate) : 0,
+    citationFee: citation?.processing_fee != null ? Number(citation.processing_fee) : 0,
+    method: row.source === "office" ? "Cash (Office)" : (row.method || (row.source === "qrph" ? "QR Ph" : "—")),
     referenceNumber: row.reference_number || null,
     paymongoIntentId: row.paymongo_payment_intent_id || null,
     source: row.source,
@@ -131,7 +136,8 @@ function fromPaymentRow(row) {
 const CITATION_SELECT = `
   citation_id, ticket_number, enforcer_id, motorist_id, vehicle_id,
   ordinance_id, location_id, issued_at, status, motorist_full_name,
-  fine_amount, qr_code_data, is_synced, vehicle_photo_path,
+  fine_amount, processing_fee_rate, processing_fee, total_amount_due,
+  qr_code_data, is_synced, vehicle_photo_path,
   motorist:motorist_id ( license_number, contact_number ),
   vehicle:vehicle_id ( plate_number, vehicle_type ),
   ordinance:ordinance_id ( ordinance_id, ordinance_code, violation_description, fine_amount ),
@@ -184,8 +190,11 @@ function fromCitationRow(row, barangays) {
     ordinance,
     violation: primaryViolation?.violation_description || ordinance?.desc || "—",
     violations: violations.map(v => ({ id: v.ordinance_id, code: v.ordinance_code, desc: v.violation_description, fine: Number(v.fine_amount) || 0 })),
-    amount: Number(row.fine_amount) || 0,
+    // fine = ordinance fines only; amount = what the motorist pays (fines + processing fee)
+    amount: Number(row.total_amount_due ?? row.fine_amount) || 0,
     fine: Number(row.fine_amount) || 0,
+    feeRate: Number(row.processing_fee_rate) || 0,
+    fee: Number(row.processing_fee) || 0,
     officer: row.enforcer?.full_name ? `Officer ${row.enforcer.full_name}` : "Unassigned",
     enforcer: row.enforcer ? { name: row.enforcer.full_name, badge: row.enforcer.badge_number } : null,
     enforcerId: row.enforcer_id,
@@ -788,6 +797,72 @@ export function TrafficDataProvider({ children }) {
     return { ok: true };
   };
 
+  // Processing fee added on top of every ordinance fine (one row: fee_setting.id = 1)
+  const [feeSetting, setFeeSetting] = useState({ enabled: true, ratePercent: 1, legalBasis: "", updatedAt: null, updatedBy: null });
+
+  const refreshFeeSetting = async () => {
+    const { data } = await supabase.from("fee_setting").select("*").eq("id", 1).maybeSingle();
+    if (data) {
+      setFeeSetting({
+        enabled: data.enabled,
+        ratePercent: Number(data.rate_percent) || 0,
+        legalBasis: data.legal_basis || "",
+        updatedAt: data.updated_at,
+        updatedBy: data.updated_by,
+      });
+    }
+  };
+
+  useEffect(() => {
+    refreshFeeSetting();
+    const channel = supabase
+      .channel("fee-setting-changes")
+      .on("postgres_changes", { event: "*", schema: "public", table: "fee_setting" }, () => refreshFeeSetting())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const updateFeeSetting = async ({ enabled, ratePercent, legalBasis }) => {
+    const rate = Number(ratePercent);
+    if (!Number.isFinite(rate) || rate < 0 || rate > 100) return { ok: false, error: "Enter a rate from 0 to 100." };
+    const { data: auth } = await supabase.auth.getUser();
+    const { error } = await supabase.from("fee_setting").update({
+      enabled: !!enabled,
+      rate_percent: Math.round(rate * 100) / 100,
+      legal_basis: (legalBasis || "").trim() || null,
+      updated_at: new Date().toISOString(),
+      updated_by: auth?.user?.email || null,
+    }).eq("id", 1);
+    if (error) return { ok: false, error: error.message };
+    await refreshFeeSetting();
+    addNotification({
+      title: "Processing Fee Updated",
+      message: enabled ? `Processing fee set to ${rate}% for new tickets.` : "Processing fee turned off for new tickets.",
+    });
+    return { ok: true };
+  };
+
+  // Face-to-face payment at the LPSO office. The database function checks the
+  // ticket, blocks double payment and duplicate OR numbers, saves the payment
+  // and marks the citation Settled in one step.
+  const recordOfflinePayment = async ({ ticketNumber, orNumber, paidAt, receivedBy }) => {
+    const { data, error } = await supabase.rpc("record_offline_payment", {
+      p_ticket_number: (ticketNumber || "").trim(),
+      p_or_number: (orNumber || "").trim(),
+      p_paid_at: paidAt ? new Date(paidAt).toISOString() : new Date().toISOString(),
+      p_received_by: (receivedBy || "").trim() || null,
+    });
+    if (error) return { ok: false, error: error.message };
+    await Promise.all([refreshPayments(), refreshCitations()]);
+    const { data: row } = await supabase.from("payment").select(PAYMENT_SELECT).eq("payment_id", data.payment_id).maybeSingle();
+    addNotification({
+      title: "Office Payment Recorded",
+      message: `${(ticketNumber || "").trim().toUpperCase()} paid in cash at the office (OR ${data.reference_number}).`,
+    });
+    return { ok: true, payment: row ? fromPaymentRow(row) : null };
+  };
+
   const officers = useMemo(() =>
     enforcers.filter(e => Array.isArray(e.position)).map(e => ({
       id: e.id,
@@ -804,12 +879,13 @@ export function TrafficDataProvider({ children }) {
     ordinances, ordinancesLoading, ordinancesError,
     reports, reportsLoading, reportsError, refreshReports, updateReport,
     payments, paymentsLoading, paymentsError, refreshPayments, refreshPaymentStatus, refreshAllPendingPayments, markPaymentPaidManually,
+    feeSetting, updateFeeSetting, recordOfflinePayment,
     barangays, barangaysLoading,
     addCitation, updateCitation, deleteCitation, deleteMotorist,
     addOrdinance, updateOrdinance, deleteOrdinance, refreshOrdinances,
     addEnforcer, updateEnforcer, deleteEnforcer, refreshEnforcers,
     addNotification
-  }), [citations, citationsLoading, citationsError, notifications, enforcers, enforcersLoading, enforcersError, officers, ordinances, ordinancesLoading, ordinancesError, reports, reportsLoading, reportsError, payments, paymentsLoading, paymentsError, barangays, barangaysLoading]);
+  }), [citations, citationsLoading, citationsError, notifications, enforcers, enforcersLoading, enforcersError, officers, ordinances, ordinancesLoading, ordinancesError, reports, reportsLoading, reportsError, payments, paymentsLoading, paymentsError, barangays, barangaysLoading, feeSetting]);
   return <TrafficDataContext.Provider value={value}>{children}</TrafficDataContext.Provider>;
 }
 

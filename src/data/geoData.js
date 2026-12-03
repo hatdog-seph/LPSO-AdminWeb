@@ -5,7 +5,11 @@ export const STATUSES = ["Settled", "Pending", "Overdue", "Contested"];
 /* ---------------------------------------------------------------
    HELPERS
 --------------------------------------------------------------- */
-export const peso = (n) => `\u20B1${Number(n || 0).toLocaleString("en-PH")}`;
+// whole pesos stay "₱500"; amounts with centavos (fine + processing fee) show "₱50.50"
+export const peso = (n) => {
+  const v = Number(n || 0);
+  return `\u20B1${Number.isInteger(Math.round(v * 100) / 100) ? v.toLocaleString("en-PH") : v.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
 export const fmtDate = (d) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 export const fmtTime = (d) => new Date(d).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
 

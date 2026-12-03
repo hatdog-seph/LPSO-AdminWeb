@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Search, Eye, Wallet, Clock3, CheckCircle2, XCircle, RefreshCw, FileText } from "lucide-react";
+import { Search, Eye, Wallet, Clock3, CheckCircle2, XCircle, RefreshCw, FileText, Banknote, Percent } from "lucide-react";
 import { C, cellStyle } from "../theme.js";
 import { peso, fmtDate } from "../data/geoData.js";
 import PageHeader from "../components/PageHeader.jsx";
@@ -8,6 +8,7 @@ import TicketStat from "../components/TicketStat.jsx";
 import { useTrafficData } from "../context/TrafficDataContext.jsx";
 import PaymentDrawer, { PAYMENT_STATUS_TONE } from "../components/PaymentDrawer.jsx";
 import ReceiptDialog from "../components/ReceiptDialog.jsx";
+import OfflinePaymentDialog from "../components/OfflinePaymentDialog.jsx";
 
 const STATUS_OPTIONS = [
   { value: "pending", label: "Pending" },
@@ -46,6 +47,7 @@ export default function PaymentVerificationView({ goTab }) {
   const [receipt, setReceipt] = useState(null);
   const [refreshingAll, setRefreshingAll] = useState(false);
   const [refreshAllMsg, setRefreshAllMsg] = useState("");
+  const [showOffline, setShowOffline] = useState(false);
 
   const pendingQrphCount = useMemo(
     () => payments.filter(p => p.source === "qrph" && p.status === "pending").length,
@@ -79,6 +81,11 @@ export default function PaymentVerificationView({ goTab }) {
       // by a verified PayMongo webhook/status check, or by an explicit,
       // audited manual verification. Never from a frontend claim.
       verifiedAmount: paidPayments.reduce((sum, p) => sum + p.amount, 0),
+      // cash paid face to face at the LPSO office, kept apart from online payments
+      officeAmount: paidPayments.filter(p => p.source === "office").reduce((sum, p) => sum + p.amount, 0),
+      officeCount: paidPayments.filter(p => p.source === "office").length,
+      // processing fees inside the paid totals (the rest is ordinance fines)
+      feeAmount: paidPayments.reduce((sum, p) => sum + (p.citationFee || 0), 0),
     };
   }, [payments]);
 
@@ -96,9 +103,19 @@ export default function PaymentVerificationView({ goTab }) {
     <div className="et-fade-in">
       <PageHeader
         title="Payment Verification"
-        subtitle="Review citation payments made through the Motorist Portal"
+        subtitle="Review online payments and record cash payments made at the LPSO office"
         actions={
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            <button
+              className="et-btn" onClick={() => setShowOffline(true)}
+              style={{
+                display: "flex", alignItems: "center", gap: 7, padding: "9px 14px", borderRadius: 8,
+                border: `1px solid ${C.lineStrong}`, background: C.surface, color: C.ink, fontWeight: 700, fontSize: 12.5,
+              }}
+            >
+              <Banknote size={14} /> Record Offline Payment
+            </button>
             <button
               className="et-btn" onClick={handleRefreshAll} disabled={refreshingAll}
               style={{
@@ -118,6 +135,7 @@ export default function PaymentVerificationView({ goTab }) {
                 </span>
               )}
             </button>
+            </div>
             {refreshAllMsg && <div style={{ fontSize: 11.5, color: C.inkSoft, textAlign: "right", maxWidth: 260 }}>{refreshAllMsg}</div>}
           </div>
         }
@@ -125,6 +143,8 @@ export default function PaymentVerificationView({ goTab }) {
 
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
         <TicketStat icon={Wallet} label="Total verified amount" value={peso(counts.verifiedAmount)} tone="success" />
+        <TicketStat icon={Banknote} label="Office (cash)" value={peso(counts.officeAmount)} sub={`${counts.officeCount} paid at the LPSO office`} tone="info" />
+        <TicketStat icon={Percent} label="Processing fees" value={peso(counts.feeAmount)} sub="Included in the verified amount" tone="accent" />
         <TicketStat icon={CheckCircle2} label="Verified / Paid" value={counts.paid} tone="success" />
         <TicketStat icon={Clock3} label="Pending" value={counts.pending} tone="accent" />
         <TicketStat icon={XCircle} label="Failed / Expired" value={counts.failedOrExpired} tone="danger" />
@@ -202,6 +222,13 @@ export default function PaymentVerificationView({ goTab }) {
           </table>
         </div>
       </Panel>
+
+      {showOffline && (
+        <OfflinePaymentDialog
+          onClose={() => setShowOffline(false)}
+          onPaid={(payment) => { setShowOffline(false); if (payment) setReceipt(payment); }}
+        />
+      )}
 
       {receipt && (
         <ReceiptDialog
