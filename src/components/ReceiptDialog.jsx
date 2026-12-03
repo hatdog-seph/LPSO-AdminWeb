@@ -18,9 +18,12 @@ function formatPaid(value) {
  */
 export default function ReceiptDialog({ payment, citation, onClose }) {
   if (!payment) return null;
-  const receiptNo = `RCPT-${String(payment.id).replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+  // office payments get a numbered receipt from the database (RCPT-2026-000001)
+  const receiptNo = payment.source === "office" && payment.referenceNumber
+    ? payment.referenceNumber
+    : `RCPT-${String(payment.id).replace(/-/g, "").slice(0, 8).toUpperCase()}`;
   const paidAt = payment.verifiedAt || payment.updatedAt || payment.createdAt;
-  const reference = payment.referenceNumber || payment.paymongoIntentId || null;
+  const reference = payment.source === "office" ? null : (payment.referenceNumber || payment.paymongoIntentId || null);
   const isOffice = payment.source === "office";
   const method = isOffice ? "Cash (Office)"
     : payment.method === "qrph" || payment.source === "qrph" ? "QR Ph (PayMongo)" : (payment.method || "QR Ph");
@@ -63,7 +66,7 @@ export default function ReceiptDialog({ payment, citation, onClose }) {
             <div><dt>Motorist</dt><dd>{payment.motorist}</dd></div>
             <div><dt>Vehicle</dt><dd>{vehicle}</dd></div>
             {isOffice && payment.verifiedBy && <div><dt>Received by</dt><dd>{payment.verifiedBy}</dd></div>}
-            {reference && <div className="wide"><dt>{isOffice ? "Official receipt (OR) no." : "Payment reference"}</dt><dd className="mono">{reference}</dd></div>}
+            {reference && <div className="wide"><dt>Payment reference</dt><dd className="mono">{reference}</dd></div>}
           </dl>
 
           <table className="receipt-table">

@@ -34,7 +34,6 @@ export default function OfflinePaymentDialog({ onClose, onPaid }) {
   const { citations = [], payments = [], recordOfflinePayment } = useTrafficData();
   const { user } = useAuth();
   const [ticket, setTicket] = useState("");
-  const [orNumber, setOrNumber] = useState("");
   const [paidAt, setPaidAt] = useState(localNow);
   const [receivedBy, setReceivedBy] = useState(user?.name || user?.email || "");
   const [saving, setSaving] = useState(false);
@@ -49,22 +48,17 @@ export default function OfflinePaymentDialog({ onClose, onPaid }) {
     citation.status === "Settled" ||
     payments.some(p => p.citationId === citation.id && (p.status === "paid" || p.status === "verified"))
   );
-  const orTaken = useMemo(() => {
-    const or = orNumber.trim().toUpperCase();
-    return !!or && payments.some(p => p.source === "office" && p.status === "paid" && (p.referenceNumber || "").toUpperCase() === or);
-  }, [payments, orNumber]);
 
   const violations = citation?.violations?.length
     ? citation.violations
     : citation ? [{ code: citation.ordinance?.code, desc: citation.violation, fine: citation.fine }] : [];
 
-  const canPay = !!citation && !alreadyPaid && !!orNumber.trim() && !orTaken && !!paidAt && !saving;
+  const canPay = !!citation && !alreadyPaid && !!paidAt && !saving;
 
   const pay = async () => {
     if (!citation) { setError("Enter a valid ticket number first."); return; }
-    if (!orNumber.trim()) { setError("Enter the official receipt (OR) number."); return; }
     setSaving(true); setError("");
-    const res = await recordOfflinePayment({ ticketNumber: citation.ticket, orNumber, paidAt, receivedBy });
+    const res = await recordOfflinePayment({ ticketNumber: citation.ticket, paidAt, receivedBy });
     setSaving(false);
     if (!res.ok) { setError(res.error); return; }
     onPaid?.(res.payment, citation);
@@ -130,10 +124,10 @@ export default function OfflinePaymentDialog({ onClose, onPaid }) {
 
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 12, marginTop: 14 }}>
             <div>
-              <label style={label} htmlFor="offline-or">Official receipt no. *</label>
-              <input id="offline-or" value={orNumber} onChange={e => { setOrNumber(e.target.value); setError(""); }}
-                placeholder="OR-0045821" className="et-mono" style={{ ...inputStyle, borderColor: orTaken ? C.danger : C.lineStrong }} />
-              {orTaken && <div style={{ fontSize: 11.5, color: C.danger, marginTop: 4 }}>This OR number is already used.</div>}
+              <span style={label}>Receipt no.</span>
+              <div className="et-mono" style={{ ...inputStyle, display: "flex", alignItems: "center", background: C.surfaceSunk, color: C.inkSoft, fontSize: 12 }}>
+                Generated on Pay
+              </div>
             </div>
             <div>
               <span style={label}>Amount received</span>
@@ -154,7 +148,7 @@ export default function OfflinePaymentDialog({ onClose, onPaid }) {
 
           <div style={{ marginTop: 10, fontSize: 12, color: C.inkSoft, display: "flex", gap: 6, alignItems: "flex-start" }}>
             <Info size={13} style={{ marginTop: 2, flexShrink: 0 }} />
-            <span>Saved as Cash (Office). The amount is locked to the ticket's total, and the ticket becomes Settled on the website, the app and the motorist portal.</span>
+            <span>Saved as Cash (Office) with a system-generated receipt number. The amount is locked to the ticket's total, and the ticket becomes Settled on the website, the app and the motorist portal.</span>
           </div>
 
           {error && (

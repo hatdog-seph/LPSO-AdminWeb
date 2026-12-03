@@ -844,12 +844,11 @@ export function TrafficDataProvider({ children }) {
   };
 
   // Face-to-face payment at the LPSO office. The database function checks the
-  // ticket, blocks double payment and duplicate OR numbers, saves the payment
-  // and marks the citation Settled in one step.
-  const recordOfflinePayment = async ({ ticketNumber, orNumber, paidAt, receivedBy }) => {
+  // ticket, blocks double payment, generates the receipt number, saves the
+  // payment and marks the citation Settled in one step.
+  const recordOfflinePayment = async ({ ticketNumber, paidAt, receivedBy }) => {
     const { data, error } = await supabase.rpc("record_offline_payment", {
       p_ticket_number: (ticketNumber || "").trim(),
-      p_or_number: (orNumber || "").trim(),
       p_paid_at: paidAt ? new Date(paidAt).toISOString() : new Date().toISOString(),
       p_received_by: (receivedBy || "").trim() || null,
     });
@@ -858,7 +857,7 @@ export function TrafficDataProvider({ children }) {
     const { data: row } = await supabase.from("payment").select(PAYMENT_SELECT).eq("payment_id", data.payment_id).maybeSingle();
     addNotification({
       title: "Office Payment Recorded",
-      message: `${(ticketNumber || "").trim().toUpperCase()} paid in cash at the office (OR ${data.reference_number}).`,
+      message: `${(ticketNumber || "").trim().toUpperCase()} paid in cash at the office (${data.receipt_no}).`,
     });
     return { ok: true, payment: row ? fromPaymentRow(row) : null };
   };

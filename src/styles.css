@@ -476,3 +476,8 @@ body.et-map-full .et-sidebar, body.et-map-full .et-topbar { visibility: hidden; 
   .receipt-paper { border: 0 !important; }
 }
 
+/* ---------- Receipt fonts: same as the admin website ---------- */
+.receipt-paper, .receipt-actions { font-family: 'Inter', system-ui, sans-serif; }
+.receipt-head h2, .receipt-amount strong { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-weight: 600; letter-spacing: 0.01em; }
+.receipt-org, .receipt-paid { font-family: 'Inter', system-ui, sans-serif; }
+.receipt-grid dd.mono { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; }
