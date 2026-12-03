@@ -121,7 +121,7 @@ export default function PaymentVerificationView({ goTab }) {
                 border: `1px solid ${C.lineStrong}`, background: C.surface, color: C.ink, fontWeight: 700, fontSize: 12.5,
               }}
             >
-              <Banknote size={14} /> Record Offline Payment
+              <Banknote size={14} /> Pay Offline
             </button>
             <button
               className="et-btn" onClick={handleRefreshAll} disabled={refreshingAll}
