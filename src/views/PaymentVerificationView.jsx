@@ -37,7 +37,14 @@ function StatusPill({ status, label }) {
 }
 
 export default function PaymentVerificationView({ goTab }) {
-  const { payments, paymentsLoading, paymentsError, refreshAllPendingPayments, citations = [] } = useTrafficData();
+  const { payments: allPayments, paymentsLoading, paymentsError, refreshAllPendingPayments, citations = [] } = useTrafficData();
+
+  // once a ticket is paid, its earlier failed/unfinished attempts are hidden;
+  // only the successful payment is listed
+  const payments = useMemo(() => {
+    const paidTickets = new Set(allPayments.filter(p => p.status === "paid").map(p => p.citationId));
+    return allPayments.filter(p => p.status === "paid" || !paidTickets.has(p.citationId));
+  }, [allPayments]);
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All");
