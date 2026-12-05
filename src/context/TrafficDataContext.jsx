@@ -135,10 +135,10 @@ function fromPaymentRow(row) {
 
 const CITATION_SELECT = `
   citation_id, ticket_number, enforcer_id, motorist_id, vehicle_id,
-  ordinance_id, location_id, issued_at, status, motorist_full_name,
+  ordinance_id, location_id, issued_at, received_at, status, motorist_full_name,
   fine_amount, processing_fee_rate, processing_fee, total_amount_due,
   qr_code_data, is_synced, vehicle_photo_path,
-  motorist:motorist_id ( license_number, contact_number ),
+  motorist:motorist_id ( license_number, contact_number, address ),
   vehicle:vehicle_id ( plate_number, vehicle_type ),
   ordinance:ordinance_id ( ordinance_id, ordinance_code, violation_description, fine_amount ),
   citation_location:location_id ( latitude, longitude, barangay ),
@@ -186,6 +186,7 @@ function fromCitationRow(row, barangays) {
     motoristId: row.motorist_id,
     license: row.motorist ? (row.motorist.license_number || "No License") : null,
     phone: row.motorist?.contact_number || null,
+    address: row.motorist?.address || null,
     ordinanceId: row.ordinance_id,
     ordinance,
     violation: primaryViolation?.violation_description || ordinance?.desc || "—",
@@ -205,6 +206,8 @@ function fromCitationRow(row, barangays) {
     date: issued ? toLocalIso(issued).slice(0, 10) : "",
     time: issued ? issued.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
     issuedAt: issued ? toLocalIso(issued) : row.issued_at,
+    // when the motorist received the ticket; the 7-day payment window starts here
+    receivedAt: row.received_at ? toLocalIso(new Date(row.received_at)) : null,
     status: row.status || "Pending",
     synced: row.is_synced !== false,
     qrCodeData: row.qr_code_data || null,

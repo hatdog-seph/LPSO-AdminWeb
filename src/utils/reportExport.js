@@ -34,6 +34,85 @@ function buildRecords(citations = []) {
     ]);
 }
 
+// ---------------- Pending (unpaid) citations ----------------
+// Same rule as the motorist portal: a citation must be paid online within
+// 7 days of the motorist receiving it. After that it is locked and can only
+// be settled in person at the LPSO office.
+export const LOCK_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const fmtDate = (d) => d.toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" });
+
+// One entry per unpaid citation with everything needed to follow up on the
+// motorist, most overdue first.
+export function pendingDetails(citations = [], now = new Date()) {
+  return citations
+    .filter(c => c.status !== "Settled")
+    .map(c => {
+      const startIso = c.receivedAt || c.issuedAt;
+      const start = startIso ? new Date(startIso) : null;
+      const deadline = start && !Number.isNaN(start.getTime()) ? new Date(start.getTime() + LOCK_DAYS * DAY_MS) : null;
+      const msLeft = deadline ? deadline.getTime() - now.getTime() : 0;
+      const locked = !!deadline && msLeft < 0;
+      const daysOverdue = locked ? Math.max(1, Math.floor(-msLeft / DAY_MS)) : 0;
+      const daysLeft = !locked && deadline ? Math.ceil(msLeft / DAY_MS) : 0;
+      const violations = c.violations?.length
+        ? c.violations.map(v => (v.code ? `${v.code} – ${v.desc}` : v.desc)).filter(Boolean)
+        : [c.violation].filter(v => v && v !== "—");
+      const s = (n) => (n === 1 ? "" : "s");
+      return {
+        id: c.id,
+        ticket: c.ticket || "",
+        motorist: c.motorist || "Unknown Motorist",
+        license: c.license && c.license !== "No License" ? c.license : "No license",
+        phone: c.phone || "No contact number",
+        address: c.address || "",
+        barangay: c.barangay?.name || "",
+        plate: c.plateNumber || c.vehicle?.plate || "",
+        vehicleType: c.vehicle?.type || "",
+        violations,
+        amount: Number(c.amount ?? c.fine ?? 0),
+        issued: c.issuedAt ? new Date(c.issuedAt) : null,
+        deadline,
+        locked,
+        daysOverdue,
+        daysLeft,
+        statusText: !deadline
+          ? "No issue date recorded"
+          : locked
+            ? `Overdue ${daysOverdue} day${s(daysOverdue)} – locked, pay at LPSO office`
+            : `Within payment period (${daysLeft} day${s(daysLeft)} left)`,
+        enforcer: c.enforcer?.name || (c.officer && c.officer !== "Unassigned" ? c.officer.replace(/^Officer /, "") : ""),
+      };
+    })
+    .sort((a, b) => (b.daysOverdue - a.daysOverdue) || ((a.deadline?.getTime() || 0) - (b.deadline?.getTime() || 0)));
+}
+
+export function pendingTotals(list) {
+  const overdue = list.filter(p => p.locked);
+  const within = list.filter(p => !p.locked);
+  const sum = (arr) => arr.reduce((t, p) => t + p.amount, 0);
+  return {
+    count: list.length,
+    amount: sum(list),
+    motorists: new Set(list.map(p => (p.license !== "No license" ? p.license : p.motorist.toLowerCase()))).size,
+    overdueCount: overdue.length, overdueAmount: sum(overdue),
+    withinCount: within.length, withinAmount: sum(within),
+  };
+}
+
+const PENDING_CSV_HEADERS = [
+  "Ticket No.", "Motorist", "License No.", "Contact No.", "Address", "Barangay (violation)",
+  "Plate No.", "Vehicle type", "Violation(s)", "Amount due (PHP)", "Date issued",
+  "Payment deadline", "Days overdue", "Payment status", "Enforcer",
+];
+const pendingCsvRows = (list) => list.map(p => [
+  p.ticket, p.motorist, p.license, p.phone, p.address, p.barangay, p.plate, p.vehicleType,
+  p.violations.join("; "), p.amount, p.issued ? fmtDate(p.issued) : "", p.deadline ? fmtDate(p.deadline) : "",
+  p.daysOverdue, p.locked ? "Overdue – locked" : "Within payment period", p.enforcer,
+]);
+
+
 export function buildReportModel({ month, year, stats, paymentStats, generatedBy, generatedAt, citations, statusFilter = "All" }) {
   const pct = (n) => `${((n / stats.total) * 100 || 0).toFixed(1)}%`;
   const topBrgy = stats.barangayDistribution[0];
@@ -44,6 +123,37 @@ export function buildReportModel({ month, year, stats, paymentStats, generatedBy
       `(${topBrgy?.count || 0}), and ${topViol?.desc || "no dominant violation"} was the most frequently cited ` +
       `violation (${topViol?.count || 0} occurrences). This may indicate a priority area/violation for enforcer deployment planning.`;
 
+  // Pending report: who has not paid, with their details
+  const asOf = generatedAt || new Date();
+  const pending = statusFilter === "Pending" ? pendingDetails(citations, asOf) : null;
+  const pt = pending ? pendingTotals(pending) : null;
+  const pendingSections = pending ? [
+    {
+      title: "Unpaid citations overview", headers: ["Metric", "Value"],
+      rows: [
+        ["Unpaid citations", pt.count],
+        ["Motorists who have not paid", pt.motorists],
+        ["Total unpaid amount", money(pt.amount)],
+        [`Overdue (past the ${LOCK_DAYS}-day period, locked)`, pt.overdueCount],
+        ["Overdue amount", money(pt.overdueAmount)],
+        ["Still within the payment period", pt.withinCount],
+        ["Amount still within the period", money(pt.withinAmount)],
+      ],
+      note: `Status as of ${asOf.toLocaleString("en-PH")}. A citation must be paid online within ${LOCK_DAYS} days of the motorist receiving it. After that it is locked and can only be settled at the LPSO office.`,
+    },
+    {
+      title: "Motorists who have not paid",
+      headers: ["Motorist and contact", "Ticket, vehicle and violation", "Amount due", "Deadline and status"],
+      rows: pending.map((p, i) => [
+        `${i + 1}. ${p.motorist}\nLicense: ${p.license}\nContact: ${p.phone}${p.address ? `\nAddress: ${p.address}` : ""}`,
+        `${p.ticket}\n${[p.plate, p.vehicleType].filter(Boolean).join(" · ") || "No vehicle recorded"}\n${p.violations.join("; ") || "—"}${p.barangay ? `\nCited at: ${p.barangay}` : ""}`,
+        money(p.amount),
+        `Issued: ${p.issued ? fmtDate(p.issued) : "—"}\nDeadline: ${p.deadline ? fmtDate(p.deadline) : "—"}\n${p.statusText}`,
+      ]).concat(pending.length ? [[`TOTAL – ${pt.count} unpaid citation(s)`, "", money(pt.amount), ""]] : []),
+      note: "Most overdue citations are listed first.",
+    },
+  ] : [];
+
   return {
     org: "Libmanan Public Safety Office",
     title: "LPSO Monthly Traffic Citation Report",
@@ -53,6 +163,9 @@ export function buildReportModel({ month, year, stats, paymentStats, generatedBy
     generatedBy,
     generatedOn: generatedAt.toLocaleString("en-PH"),
     records: buildRecords(citations),
+    // Pending report: the CSV and an extra Excel sheet list every unpaid citation in detail
+    pending: pending ? { headers: PENDING_CSV_HEADERS, rows: pendingCsvRows(pending) } : null,
+    csv: pending ? { headers: PENDING_CSV_HEADERS, rows: pendingCsvRows(pending) } : null,
     sections: [
       {
         title: "Summary", headers: ["Metric", "Value"],
@@ -64,6 +177,7 @@ export function buildReportModel({ month, year, stats, paymentStats, generatedBy
           ["Pending amount", money(stats.pendingAmount)],
         ],
       },
+      ...pendingSections,
       {
         title: "Citation status summary", headers: ["Status", "Citations", "Share"],
         rows: stats.statusBreakdown.map(s => [s.status, s.count, pct(s.count)]),
@@ -156,7 +270,7 @@ export async function toXlsxBlob(m) {
   const widths = m.widths || [38, 34, 14, 20];
   ws.columns = widths.map(w => ({ width: w }));
   const totalW = widths.reduce((a, b) => a + b, 0);
-  const lineCount = (text, w) => Math.max(1, Math.ceil(String(text).length / (w * 1.05)));
+  const lineCount = (text, w) => String(text).split("\n").reduce((n, part) => n + Math.max(1, Math.ceil(part.length / (w * 1.05))), 0);
   let r = 1;
   const merged = (text, font, height, align = "left") => {
     ws.mergeCells(r, 1, r, 4);
@@ -286,6 +400,44 @@ export async function toXlsxBlob(m) {
 
   }
 
+  // ---------- Pending report: one row per unpaid citation ----------
+  if (m.pending) {
+    const ps = wb.addWorksheet("Unpaid motorists", {
+      views: [{ state: "frozen", ySplit: 1 }],
+      pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+    });
+    const pw = [22, 24, 16, 16, 28, 16, 12, 14, 44, 14, 14, 15, 10, 22, 22];
+    ps.columns = m.pending.headers.map((hd, i) => ({ header: hd, key: `p${i}`, width: pw[i] || 16 }));
+    const ph = ps.getRow(1);
+    ph.height = 30;
+    ph.eachCell(c => {
+      c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } };
+      c.alignment = { vertical: "middle", wrapText: true };
+      c.border = BORDER;
+    });
+    m.pending.rows.forEach((rec, i) => {
+      const row = ps.addRow(rec);
+      row.eachCell({ includeEmpty: true }, (c, ci) => {
+        c.border = BORDER;
+        c.alignment = { vertical: "top", wrapText: true, horizontal: ci === 10 || ci === 13 ? "right" : "left" };
+        if (i % 2 === 1) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF6F8FB" } };
+      });
+      row.getCell(10).numFmt = PESO_FMT;
+      row.getCell(14).font = { bold: true, color: { argb: rec[12] > 0 ? "FFB23A2E" : "FF8A5A00" } };
+    });
+    if (m.pending.rows.length) {
+      ps.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: m.pending.headers.length } };
+      ps.addRow([]);
+      const t = ps.addRow(["TOTAL", `${m.pending.rows.length} unpaid citation(s)`, "", "", "", "", "", "", "", { formula: `SUBTOTAL(109,J2:J${m.pending.rows.length + 1})` }]);
+      t.font = { bold: true };
+      t.getCell(10).numFmt = PESO_FMT;
+      t.eachCell(c => { c.border = { top: { style: "medium", color: { argb: NAVY } } }; });
+    } else {
+      ps.addRow(["No unpaid citations for this period."]).font = { italic: true, color: { argb: "FF98A2B3" } };
+    }
+  }
+
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
@@ -302,7 +454,8 @@ export async function toDocxBlob(m) {
   const cell = (text, header, right) => new TableCell({
     width: { size: 100, type: WidthType.AUTO },
     shading: header ? { fill: "E8ECF3" } : undefined,
-    children: [new Paragraph({ alignment: right ? AlignmentType.RIGHT : AlignmentType.LEFT, children: [new TextRun({ text: String(text), bold: !!header, size: 20 })] })],
+    // a line break inside the text starts a new line in the cell
+    children: [new Paragraph({ alignment: right ? AlignmentType.RIGHT : AlignmentType.LEFT, children: String(text).split("\n").map((part, i) => new TextRun({ text: part, bold: !!header || (i === 0 && /^\d+\. |^TOTAL/.test(part)), size: 20, break: i ? 1 : undefined })) })],
   });
   m.sections.forEach((s) => {
     kids.push(new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 280, after: 100 }, children: [new TextRun({ text: s.title, bold: true, size: 26 })] }));
@@ -370,7 +523,8 @@ export async function toPdfBlob(m) {
           styles: { fontSize: 9, cellPadding: 4 },
           headStyles: { fillColor: [232, 236, 243], textColor: 30 },
           didParseCell: (d) => {
-            if (moneyCols(s)[d.column.index]) d.cell.styles.halign = "right";
+            if (moneyCols(s)[d.column.index]) { d.cell.styles.halign = "right"; d.cell.styles.minCellWidth = 72; }
+            if (d.section === "body" && /^TOTAL/.test(String(d.row.raw?.[0] ?? ""))) d.cell.styles.fontStyle = "bold";
           },
         });
         y = doc.lastAutoTable.finalY + 8;
