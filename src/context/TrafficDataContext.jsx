@@ -1,5 +1,6 @@
 // FILE PATH: AdminWeb/src/context/TrafficDataContext.jsx  (REPLACE the existing file)
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { withDisplayStatus } from "../utils/paymentDeadline.js";
 import { isInsideLibmanan } from "../data/libmananGeofence.js";
 import { supabase } from "../lib/supabaseClient.js";
 
@@ -219,6 +220,13 @@ export function TrafficDataProvider({ children }) {
   const [citations, setCitations] = useState([]);
   const [citationsLoading, setCitationsLoading] = useState(true);
   const [citationsError, setCitationsError] = useState(null);
+  // re-check every minute so a citation turns "Overdue" as soon as its 7-day period ends
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setClock(Date.now()), 60 * 1000);
+    return () => clearInterval(t);
+  }, []);
+  const shownCitations = useMemo(() => citations.map(c => withDisplayStatus(c, clock)), [citations, clock]);
 
   const [notifications, setNotifications] = useState(() => load(NOTIF_STORAGE, []));
   const [enforcers, setEnforcers] = useState([]);
@@ -387,7 +395,8 @@ export function TrafficDataProvider({ children }) {
     if (!current) return { ok: false, error: "Citation not found." };
 
     const citationUpdate = {};
-    if (patch.status !== undefined) citationUpdate.status = patch.status;
+    // "Overdue" is only shown on screen; the database keeps such citations as "Pending"
+    if (patch.status !== undefined) citationUpdate.status = patch.status === "Overdue" ? "Pending" : patch.status;
     if (patch.motorist !== undefined) citationUpdate.motorist_full_name = patch.motorist.trim();
     if (patch.enforcerId !== undefined) citationUpdate.enforcer_id = patch.enforcerId;
     if (patch.ordinanceId !== undefined) {
@@ -876,7 +885,7 @@ export function TrafficDataProvider({ children }) {
     })), [enforcers]);
 
   const value = useMemo(() => ({
-    citations, citationsLoading, citationsError, refreshCitations,
+    citations: shownCitations, citationsLoading, citationsError, refreshCitations,
     notifications, markNotificationRead, markAllNotificationsRead, enforcers, enforcersLoading, enforcersError, officers,
     ordinances, ordinancesLoading, ordinancesError,
     reports, reportsLoading, reportsError, refreshReports, updateReport,
@@ -887,7 +896,7 @@ export function TrafficDataProvider({ children }) {
     addOrdinance, updateOrdinance, deleteOrdinance, refreshOrdinances,
     addEnforcer, updateEnforcer, deleteEnforcer, refreshEnforcers,
     addNotification
-  }), [citations, citationsLoading, citationsError, notifications, enforcers, enforcersLoading, enforcersError, officers, ordinances, ordinancesLoading, ordinancesError, reports, reportsLoading, reportsError, payments, paymentsLoading, paymentsError, barangays, barangaysLoading, feeSetting]);
+  }), [shownCitations, citations, citationsLoading, citationsError, notifications, enforcers, enforcersLoading, enforcersError, officers, ordinances, ordinancesLoading, ordinancesError, reports, reportsLoading, reportsError, payments, paymentsLoading, paymentsError, barangays, barangaysLoading, feeSetting]);
   return <TrafficDataContext.Provider value={value}>{children}</TrafficDataContext.Provider>;
 }
 

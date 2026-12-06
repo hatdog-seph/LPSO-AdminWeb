@@ -47,7 +47,7 @@ export default function BulkSmsDialog({ citations, onClose }) {
     return () => { active = false; };
   }, []);
 
-  const pending = useMemo(() => citations.filter(c => c.status === "Pending"), [citations]);
+  const pending = useMemo(() => citations.filter(c => c.status === "Pending" || c.status === "Overdue"), [citations]);
   const noPhone = useMemo(() => pending.filter(c => !validPhone(c.phone)), [pending]);
   const recent = useMemo(() => pending.filter(c => validPhone(c.phone) && recentIds?.has(c.id)), [pending, recentIds]);
   const eligible = useMemo(() => pending.filter(c => validPhone(c.phone) && !recentIds?.has(c.id)), [pending, recentIds]);

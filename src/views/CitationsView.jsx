@@ -42,7 +42,7 @@ export default function CitationsView({ onOpen }) {
   const [smsTarget, setSmsTarget] = useState(null);
   const [showBulkSms, setShowBulkSms] = useState(false);
 
-  const pendingCount = useMemo(() => citations.filter(c => c.status === "Pending").length, [citations]);
+  const pendingCount = useMemo(() => citations.filter(c => c.status === "Pending" || c.status === "Overdue").length, [citations]);
 
   const zoneOptions = useMemo(() => ["All", ...Array.from(new Set(citations.map(c => c.zone).filter(Boolean))).sort()], [citations]);
 
@@ -95,7 +95,7 @@ export default function CitationsView({ onOpen }) {
       <PageHeader title="Citations" subtitle={`Showing ${filtered.length} of ${citations.length} citations`} live
         actions={
           <button className="et-btn" disabled={!pendingCount} onClick={() => setShowBulkSms(true)}
-            title={pendingCount ? "Send an SMS reminder to every pending citation" : "No pending citations"}
+            title={pendingCount ? "Send an SMS reminder to every pending or overdue citation" : "No pending citations"}
             style={{ padding: "8px 13px", borderRadius: 8, border: "none", background: C.accent, color: "#fff", fontWeight: 700, fontSize: 13, display: "inline-flex", alignItems: "center", gap: 7, opacity: pendingCount ? 1 : 0.4 }}>
             <MessageSquare size={14} /> Send SMS
             <span style={{ background: "#fff", color: C.accent, borderRadius: 10, fontSize: 11, padding: "1px 7px" }}>{pendingCount}</span>
