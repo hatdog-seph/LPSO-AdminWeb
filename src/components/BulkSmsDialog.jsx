@@ -4,6 +4,7 @@ import { X, Send } from "lucide-react";
 import { C } from "../theme.js";
 import { supabase } from "../lib/supabaseClient.js";
 import { buildPreview } from "./SmsReminderDialog.jsx";
+import { overdueDays } from "../utils/paymentDeadline.js";
 
 const addDays = (n) => {
   const d = new Date();
@@ -54,8 +55,11 @@ export default function BulkSmsDialog({ citations, onClose }) {
 
   const sampleMessage = buildPreview({ name: "[pangalan]", violation: "[violation]", amount: 0, issuedAt: null, deadline })
     .replace("PHP 0", "PHP [multa]");
+  const overdueEligible = useMemo(() => eligible.filter(c => overdueDays(c) > 0).length, [eligible]);
+  const overdueSample = buildPreview({ name: "[pangalan]", violation: "[violation]", amount: 0, ticket: "[ticket]", overdueDays: 9 })
+    .replace("PHP 0", "PHP [multa]").replace("ng 9 araw", "ng [N] araw");
   const totalSms = useMemo(() => eligible.reduce((sum, c) =>
-    sum + segments(buildPreview({ name: c.motorist, violation: c.violations?.[0]?.desc || c.violation, amount: c.amount, issuedAt: c.issuedAt, deadline }).length), 0),
+    sum + segments(buildPreview({ name: c.motorist, violation: c.violations?.[0]?.desc || c.violation, amount: c.amount, issuedAt: c.issuedAt, deadline, ticket: c.ticket, overdueDays: overdueDays(c) }).length), 0),
   [eligible, deadline, portalUrl]);
 
   const start = async () => {
@@ -104,7 +108,8 @@ export default function BulkSmsDialog({ citations, onClose }) {
                 {stat(eligible.length, "Will be sent", C.successSoft, C.successDark)}
                 {stat(noPhone.length + recent.length, "Skipped", C.surfaceSunk, C.inkSoft)}
               </div>
-              <div style={row}><span style={{ color: C.inkSoft }}>Pending citations</span><span>{pending.length}</span></div>
+              <div style={row}><span style={{ color: C.inkSoft }}>Pending and overdue citations</span><span>{pending.length}</span></div>
+              <div style={row}><span style={{ color: C.inkSoft }}>Overdue (gets the overdue notice)</span><span>{overdueEligible}</span></div>
               <div style={row}><span style={{ color: C.inkSoft }}>No valid phone number</span><span>{noPhone.length}</span></div>
               <div style={row}><span style={{ color: C.inkSoft }}>Reminded in last 24 hours</span><span>{recent.length}</span></div>
 
@@ -113,7 +118,14 @@ export default function BulkSmsDialog({ citations, onClose }) {
                 <input type="date" value={deadline} min={addDays(1)} onChange={e => setDeadline(e.target.value)}
                   style={{ height: 36, padding: "0 10px", border: `1px solid ${C.line}`, borderRadius: 8, fontSize: 12, color: C.ink }} />
               </label>
-              <div style={{ background: C.surfaceSunk, borderRadius: 8, padding: 10, fontSize: 12, lineHeight: 1.55, marginTop: 12 }}>{sampleMessage}</div>
+              <div style={{ fontSize: 11, color: C.inkSoft, fontWeight: 600, marginTop: 12 }}>Message for citations still within 7 days</div>
+              <div style={{ background: C.surfaceSunk, borderRadius: 8, padding: 10, fontSize: 12, lineHeight: 1.55, marginTop: 5 }}>{sampleMessage}</div>
+              {overdueEligible > 0 && (
+                <>
+                  <div style={{ fontSize: 11, color: C.dangerDark, fontWeight: 600, marginTop: 10 }}>Message for overdue citations</div>
+                  <div style={{ background: C.dangerSoft, borderRadius: 8, padding: 10, fontSize: 12, lineHeight: 1.55, marginTop: 5 }}>{overdueSample}</div>
+                </>
+              )}
               <div style={{ fontSize: 11, color: C.inkFaint, marginTop: 4 }}>
                 {eligible.length} messages · {totalSms} SMS in total (due {fmtDate(deadline)})
               </div>

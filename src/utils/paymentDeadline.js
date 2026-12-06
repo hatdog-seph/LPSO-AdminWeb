@@ -24,3 +24,10 @@ export function withDisplayStatus(c, now = Date.now()) {
   }
   return c;
 }
+
+// whole days past the deadline (at least 1 once overdue), 0 if not overdue
+export function overdueDays(c, now = Date.now()) {
+  const d = paymentDeadline(c);
+  if (!d || d.getTime() >= now) return 0;
+  return Math.max(1, Math.floor((now - d.getTime()) / (24 * 60 * 60 * 1000)));
+}

@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { X, Send } from "lucide-react";
 import { C } from "../theme.js";
 import { supabase } from "../lib/supabaseClient.js";
+import { overdueDays as getOverdueDays } from "../utils/paymentDeadline.js";
 
 const addDays = (n) => {
   const d = new Date();
@@ -23,11 +24,20 @@ const SESSION_ENDED = "Your sign-in session has ended (you may have signed out o
 
 // Keep this wording in sync with buildMessage() in supabase/functions/send-sms-reminder/index.ts.
 // "PHP" is used instead of the peso sign because non-GSM characters force a 70-character SMS segment.
-export function buildPreview({ name, violation, amount, issuedAt, deadline }) {
+export function buildPreview({ name, violation, amount, issuedAt, deadline, ticket, overdueDays = 0 }) {
+  const peso = Number(amount || 0).toLocaleString("en-PH", { maximumFractionDigits: 2 });
+  // Overdue notice: past the 7-day online payment period (Mun. Ord. No. 09-05, Art. XXV, Sec. 138)
+  if (overdueDays > 0) {
+    return `LPSO Libmanan: Gd day ${(name || "").trim().replace(/\.+$/, "")}. Ang inyong ticket ${ticket || "[ticket]"} (${violation}) ` +
+      `na PHP ${peso} ay OVERDUE na ng ${overdueDays} araw at hindi na mababayaran online. ` +
+      `Magbayad po sa LPSO office, Municipal Hall, Libmanan. ` +
+      `Ayon sa Mun. Ord. No. 09-05, Art. XXV, Sec. 138, ang hindi pagbayad ng multa ay maaaring humantong ` +
+      `sa subsidiary imprisonment ayon sa pasya ng korte. Salamat po.`;
+  }
   // no link: carriers block SMS with URLs
   return `PAALALA mula sa LPSO Libmanan: ${(name || "").trim()}, hindi pa bayad ang inyong violation ticket ` +
     `para sa ${violation} noong ${issuedAt ? fmtIssued(issuedAt) : "[petsa]"}. ` +
-    `Multa: PHP ${Number(amount || 0).toLocaleString("en-PH", { maximumFractionDigits: 2 })}. ` +
+    `Multa: PHP ${peso}. ` +
     `Magbayad bago ${fmtDate(deadline)} sa pamamagitan ng pag-scan ng QR code sa inyong ticket o sa LPSO office.`;
 }
 
@@ -54,13 +64,16 @@ export default function SmsReminderDialog({ citation, onClose }) {
     return () => { active = false; };
   }, [citation.id]);
 
+  const lateDays = useMemo(() => getOverdueDays(citation), [citation]);
   const message = useMemo(() => buildPreview({
     name: citation.motorist,
     violation: citation.violations?.[0]?.desc || citation.violation,
     amount: citation.amount,
     issuedAt: citation.issuedAt,
     deadline,
-  }), [citation, deadline]);
+    ticket: citation.ticket,
+    overdueDays: lateDays,
+  }), [citation, deadline, lateDays]);
 
   const send = async () => {
     setSending(true);
@@ -100,11 +113,17 @@ export default function SmsReminderDialog({ citation, onClose }) {
           <div style={row}><span style={{ color: C.inkSoft }}>Last reminder</span>
             <span>{last ? `${new Date(last.sent_at).toLocaleDateString("en-PH", { month: "short", day: "numeric" })} (${last.status})` : "None yet"}</span></div>
 
-          <label style={{ display: "grid", gap: 5, fontSize: 11, color: C.inkSoft, fontWeight: 600, marginTop: 12 }}>
-            Pay-by date
-            <input type="date" value={deadline} min={addDays(1)} onChange={e => setDeadline(e.target.value)}
-              style={{ height: 36, padding: "0 10px", border: `1px solid ${C.line}`, borderRadius: 8, fontSize: 12, color: C.ink }} />
-          </label>
+          {lateDays > 0 ? (
+            <div style={{ marginTop: 12, padding: "8px 10px", borderRadius: 8, fontSize: 12, fontWeight: 600, background: C.dangerSoft, color: C.dangerDark }}>
+              Overdue by {lateDays} day{lateDays === 1 ? "" : "s"} – an overdue notice (Mun. Ord. No. 09-05, Sec. 138) will be sent.
+            </div>
+          ) : (
+            <label style={{ display: "grid", gap: 5, fontSize: 11, color: C.inkSoft, fontWeight: 600, marginTop: 12 }}>
+              Pay-by date
+              <input type="date" value={deadline} min={addDays(1)} onChange={e => setDeadline(e.target.value)}
+                style={{ height: 36, padding: "0 10px", border: `1px solid ${C.line}`, borderRadius: 8, fontSize: 12, color: C.ink }} />
+            </label>
+          )}
 
           <div style={{ background: C.surfaceSunk, borderRadius: 8, padding: 10, fontSize: 12, lineHeight: 1.55, marginTop: 12 }}>{message}</div>
           <div style={{ fontSize: 11, color: C.inkFaint, textAlign: "right", marginTop: 4 }}>
