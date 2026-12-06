@@ -20,7 +20,7 @@ function Section({ title, children }) {
 function Row({ k, v, mono, bold }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
-      <span style={{ color: C.inkSoft }}>{k}</span>
+      <span style={{ color: C.inkSoft, flexShrink: 0 }}>{k}</span>
       <span className={mono ? "et-mono" : ""} style={{ color: C.ink, fontWeight: bold ? 700 : 500, textAlign: "right" }}>{v}</span>
     </div>
   );
@@ -67,6 +67,7 @@ export default function CitationDrawer({ citation, onClose }) {
           <Row k="Motorist" v={citation.motorist} />
           <Row k="Driver's license" v={citation.license || "—"} />
           <Row k="Contact no." v={citation.phone || "—"} />
+          <Row k="Address" v={citation.address?.trim() || "—"} />
           <Row k="Vehicle" v={citation.vehicle?.type || "—"} />
           <Row k="Plate no." v={citation.vehicle?.plate || citation.plateNumber || "—"} mono />
         </Section>
