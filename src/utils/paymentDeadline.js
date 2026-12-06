@@ -1,7 +1,7 @@
-// A citation must be paid online within 7 days of the motorist receiving it
+// A citation must be paid online within 3 days of the motorist receiving it
 // (same rule as the motorist portal). After that it is locked and can only be
 // settled at the LPSO office. The admin web shows these as "Overdue".
-export const LOCK_DAYS = 7;
+export const LOCK_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function paymentDeadline(c) {

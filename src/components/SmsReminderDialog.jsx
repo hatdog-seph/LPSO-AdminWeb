@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { X, Send } from "lucide-react";
 import { C } from "../theme.js";
 import { supabase } from "../lib/supabaseClient.js";
-import { overdueDays as getOverdueDays } from "../utils/paymentDeadline.js";
+import { overdueDays as getOverdueDays, paymentDeadline, LOCK_DAYS } from "../utils/paymentDeadline.js";
 
 const addDays = (n) => {
   const d = new Date();
@@ -24,9 +24,14 @@ const SESSION_ENDED = "Your sign-in session has ended (you may have signed out o
 
 // Keep this wording in sync with buildMessage() in supabase/functions/send-sms-reminder/index.ts.
 // "PHP" is used instead of the peso sign because non-GSM characters force a 70-character SMS segment.
+// deadline is the ticket's real payment deadline (received + 3 days), shown in Philippine time
+const fmtDue = (d) => (d instanceof Date && !Number.isNaN(d.getTime())
+  ? d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "Asia/Manila" })
+  : "[petsa]");
+
 export function buildPreview({ name, violation, amount, issuedAt, deadline, ticket, overdueDays = 0 }) {
   const peso = Number(amount || 0).toLocaleString("en-PH", { maximumFractionDigits: 2 });
-  // Overdue notice: past the 7-day online payment period (Mun. Ord. No. 09-05, Art. XXV, Sec. 138)
+  // Overdue notice: past the 3-day online payment period (Mun. Ord. No. 09-05, Art. XXV, Sec. 138)
   if (overdueDays > 0) {
     return `LPSO Libmanan: Gd day ${(name || "").trim().replace(/\.+$/, "")}. Ang inyong ticket ${ticket || "[ticket]"} (${violation}) ` +
       `na PHP ${peso} ay OVERDUE na ng ${overdueDays} araw at hindi na mababayaran online. ` +
@@ -38,14 +43,14 @@ export function buildPreview({ name, violation, amount, issuedAt, deadline, tick
   return `PAALALA mula sa LPSO Libmanan: ${(name || "").trim()}, hindi pa bayad ang inyong violation ticket ` +
     `para sa ${violation} noong ${issuedAt ? fmtIssued(issuedAt) : "[petsa]"}. ` +
     `Multa: PHP ${peso}. ` +
-    `Magbayad bago ${fmtDate(deadline)} sa pamamagitan ng pag-scan ng QR code sa inyong ticket o sa LPSO office.`;
+    `Magbayad bago ${fmtDue(deadline)} sa pamamagitan ng pag-scan ng QR code sa inyong ticket o sa LPSO office.`;
 }
 
 const segments = (len) => (len <= 160 ? 1 : Math.ceil(len / 153));
 const maskPhone = (p) => (p && p.length > 6 ? `${p.slice(0, 4)} ••• ${p.slice(-3)}` : p);
 
 export default function SmsReminderDialog({ citation, onClose }) {
-  const [deadline, setDeadline] = useState(addDays(7));
+  const deadline = useMemo(() => paymentDeadline(citation), [citation]);
   const [last, setLast] = useState(null);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null); // { ok, text }
@@ -79,7 +84,7 @@ export default function SmsReminderDialog({ citation, onClose }) {
     setSending(true);
     setResult(null);
     const { data, error } = await supabase.functions.invoke("send-sms-reminder", {
-      body: { citation_id: citation.id, deadline },
+      body: { citation_id: citation.id },
     });
     setSending(false);
     if (error || data?.error) {
@@ -118,11 +123,7 @@ export default function SmsReminderDialog({ citation, onClose }) {
               Overdue by {lateDays} day{lateDays === 1 ? "" : "s"} – an overdue notice (Mun. Ord. No. 09-05, Sec. 138) will be sent.
             </div>
           ) : (
-            <label style={{ display: "grid", gap: 5, fontSize: 11, color: C.inkSoft, fontWeight: 600, marginTop: 12 }}>
-              Pay-by date
-              <input type="date" value={deadline} min={addDays(1)} onChange={e => setDeadline(e.target.value)}
-                style={{ height: 36, padding: "0 10px", border: `1px solid ${C.line}`, borderRadius: 8, fontSize: 12, color: C.ink }} />
-            </label>
+            <div style={{ ...row, marginTop: 4 }}><span style={{ color: C.inkSoft }}>Payment deadline ({LOCK_DAYS} days)</span><span>{fmtDue(deadline)}</span></div>
           )}
 
           <div style={{ background: C.surfaceSunk, borderRadius: 8, padding: 10, fontSize: 12, lineHeight: 1.55, marginTop: 12 }}>{message}</div>
@@ -144,7 +145,7 @@ export default function SmsReminderDialog({ citation, onClose }) {
             {result?.ok ? "Close" : "Cancel"}
           </button>
           {!result?.ok && (
-            <button type="button" className="et-btn" onClick={send} disabled={sending || !deadline}
+            <button type="button" className="et-btn" onClick={send} disabled={sending}
               style={{ padding: "9px 15px", borderRadius: 8, border: "none", background: C.accent, color: "#fff", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 6, opacity: sending ? 0.7 : 1 }}>
               <Send size={14} /> {sending ? "Sending..." : "Send SMS"}
             </button>

@@ -207,7 +207,7 @@ function fromCitationRow(row, barangays) {
     date: issued ? toLocalIso(issued).slice(0, 10) : "",
     time: issued ? issued.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
     issuedAt: issued ? toLocalIso(issued) : row.issued_at,
-    // when the motorist received the ticket; the 7-day payment window starts here
+    // when the motorist received the ticket; the 3-day payment window starts here
     receivedAt: row.received_at ? toLocalIso(new Date(row.received_at)) : null,
     status: row.status || "Pending",
     synced: row.is_synced !== false,
@@ -220,7 +220,7 @@ export function TrafficDataProvider({ children }) {
   const [citations, setCitations] = useState([]);
   const [citationsLoading, setCitationsLoading] = useState(true);
   const [citationsError, setCitationsError] = useState(null);
-  // re-check every minute so a citation turns "Overdue" as soon as its 7-day period ends
+  // re-check every minute so a citation turns "Overdue" as soon as its 3-day period ends
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setClock(Date.now()), 60 * 1000);

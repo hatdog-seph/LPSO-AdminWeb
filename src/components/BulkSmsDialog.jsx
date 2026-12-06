@@ -4,7 +4,7 @@ import { X, Send } from "lucide-react";
 import { C } from "../theme.js";
 import { supabase } from "../lib/supabaseClient.js";
 import { buildPreview } from "./SmsReminderDialog.jsx";
-import { overdueDays } from "../utils/paymentDeadline.js";
+import { overdueDays, paymentDeadline, LOCK_DAYS } from "../utils/paymentDeadline.js";
 
 const addDays = (n) => {
   const d = new Date();
@@ -18,9 +18,9 @@ const fmtDate = (iso) =>
 const validPhone = (p) => /^(09\d{9}|\+?639\d{9})$/.test(String(p || "").replace(/[\s-]/g, ""));
 const segments = (len) => (len <= 160 ? 1 : Math.ceil(len / 153));
 
-async function sendReminder(citationId, deadline) {
+async function sendReminder(citationId) {
   const { data, error } = await supabase.functions.invoke("send-sms-reminder", {
-    body: { citation_id: citationId, deadline },
+    body: { citation_id: citationId },
   });
   if (!error && !data?.error) return { ok: true };
   let text = data?.error || error?.message || "Failed to send.";
@@ -30,7 +30,6 @@ async function sendReminder(citationId, deadline) {
 }
 
 export default function BulkSmsDialog({ citations, onClose }) {
-  const [deadline, setDeadline] = useState(addDays(7));
   const [recentIds, setRecentIds] = useState(null); // null = still loading
   const [phase, setPhase] = useState("confirm");    // confirm | sending | done
   const [done, setDone] = useState(0);
@@ -53,14 +52,14 @@ export default function BulkSmsDialog({ citations, onClose }) {
   const recent = useMemo(() => pending.filter(c => validPhone(c.phone) && recentIds?.has(c.id)), [pending, recentIds]);
   const eligible = useMemo(() => pending.filter(c => validPhone(c.phone) && !recentIds?.has(c.id)), [pending, recentIds]);
 
-  const sampleMessage = buildPreview({ name: "[pangalan]", violation: "[violation]", amount: 0, issuedAt: null, deadline })
+  const sampleMessage = buildPreview({ name: "[pangalan]", violation: "[violation]", amount: 0, issuedAt: null, deadline: null })
     .replace("PHP 0", "PHP [multa]");
   const overdueEligible = useMemo(() => eligible.filter(c => overdueDays(c) > 0).length, [eligible]);
   const overdueSample = buildPreview({ name: "[pangalan]", violation: "[violation]", amount: 0, ticket: "[ticket]", overdueDays: 9 })
     .replace("PHP 0", "PHP [multa]").replace("ng 9 araw", "ng [N] araw");
   const totalSms = useMemo(() => eligible.reduce((sum, c) =>
-    sum + segments(buildPreview({ name: c.motorist, violation: c.violations?.[0]?.desc || c.violation, amount: c.amount, issuedAt: c.issuedAt, deadline, ticket: c.ticket, overdueDays: overdueDays(c) }).length), 0),
-  [eligible, deadline, portalUrl]);
+    sum + segments(buildPreview({ name: c.motorist, violation: c.violations?.[0]?.desc || c.violation, amount: c.amount, issuedAt: c.issuedAt, deadline: paymentDeadline(c), ticket: c.ticket, overdueDays: overdueDays(c) }).length), 0),
+  [eligible, portalUrl]);
 
   const start = async () => {
     setPhase("sending"); setDone(0); setSent(0); setFailures([]);
@@ -68,7 +67,7 @@ export default function BulkSmsDialog({ citations, onClose }) {
     const failed = [];
     for (let i = 0; i < eligible.length; i++) {
       const c = eligible[i];
-      const res = await sendReminder(c.id, deadline);
+      const res = await sendReminder(c.id);
       if (res.ok) ok++; else failed.push({ ticket: c.ticket || c.id, reason: res.text });
       setDone(i + 1); setSent(ok); setFailures([...failed]);
     }
@@ -113,12 +112,7 @@ export default function BulkSmsDialog({ citations, onClose }) {
               <div style={row}><span style={{ color: C.inkSoft }}>No valid phone number</span><span>{noPhone.length}</span></div>
               <div style={row}><span style={{ color: C.inkSoft }}>Reminded in last 24 hours</span><span>{recent.length}</span></div>
 
-              <label style={{ display: "grid", gap: 5, fontSize: 11, color: C.inkSoft, fontWeight: 600, marginTop: 12 }}>
-                Pay-by date
-                <input type="date" value={deadline} min={addDays(1)} onChange={e => setDeadline(e.target.value)}
-                  style={{ height: 36, padding: "0 10px", border: `1px solid ${C.line}`, borderRadius: 8, fontSize: 12, color: C.ink }} />
-              </label>
-              <div style={{ fontSize: 11, color: C.inkSoft, fontWeight: 600, marginTop: 12 }}>Message for citations still within 7 days</div>
+              <div style={{ fontSize: 11, color: C.inkSoft, fontWeight: 600, marginTop: 12 }}>Message for citations still within {LOCK_DAYS} days (each uses its own deadline)</div>
               <div style={{ background: C.surfaceSunk, borderRadius: 8, padding: 10, fontSize: 12, lineHeight: 1.55, marginTop: 5 }}>{sampleMessage}</div>
               {overdueEligible > 0 && (
                 <>
@@ -127,7 +121,7 @@ export default function BulkSmsDialog({ citations, onClose }) {
                 </>
               )}
               <div style={{ fontSize: 11, color: C.inkFaint, marginTop: 4 }}>
-                {eligible.length} messages · {totalSms} SMS in total (due {fmtDate(deadline)})
+                {eligible.length} messages · {totalSms} SMS in total
               </div>
               <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: 8, fontSize: 12, background: C.accentSoft, color: C.accentDark }}>
                 {eligible.length
@@ -160,7 +154,7 @@ export default function BulkSmsDialog({ citations, onClose }) {
           {phase === "confirm" && <>
             <button type="button" className="et-btn" onClick={onClose}
               style={{ padding: "9px 14px", borderRadius: 8, background: C.surface, border: `1px solid ${C.line}`, color: C.inkSoft }}>Cancel</button>
-            <button type="button" className="et-btn" onClick={start} disabled={!eligible.length || recentIds === null || !deadline}
+            <button type="button" className="et-btn" onClick={start} disabled={!eligible.length || recentIds === null}
               style={{ padding: "9px 15px", borderRadius: 8, border: "none", background: C.accent, color: "#fff", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 6, opacity: eligible.length ? 1 : 0.4 }}>
               <Send size={14} /> Send {eligible.length} SMS
             </button>

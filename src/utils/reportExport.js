@@ -36,9 +36,9 @@ function buildRecords(citations = []) {
 
 // ---------------- Pending (unpaid) citations ----------------
 // Same rule as the motorist portal: a citation must be paid online within
-// 7 days of the motorist receiving it. After that it is locked and can only
+// 3 days of the motorist receiving it. After that it is locked and can only
 // be settled in person at the LPSO office.
-export const LOCK_DAYS = 7;
+export const LOCK_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const fmtDate = (d) => d.toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" });
